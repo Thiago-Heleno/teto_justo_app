@@ -35,6 +35,12 @@ yarn-error.*
 # local env files
 .env*.local
 
+# Playwright (e2e)
+playwright-report/
+test-results/
+e2e/.auth/
+e2e/.env.e2e
+
 # typescript
 *.tsbuildinfo
 

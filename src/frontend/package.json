@@ -37,6 +37,8 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.19.4",
     "@types/react": "~19.2.2",
     "eslint": "^8.57.0",
     "eslint-config-expo": "^57.0.2",
@@ -60,6 +62,7 @@
     "test:gerenciamento": "node --experimental-test-module-mocks --test scripts/gerenciamento-api.test.mjs",
     "test:casas": "node --experimental-test-module-mocks --test scripts/casas.test.mjs",
     "reset-project": "node ./scripts/reset-project.js",
+    "test:e2e": "playwright test",
     "test:compras": "node --experimental-strip-types --experimental-test-module-mocks --test scripts/lista-compras-api.test.mjs",
     "test:regras": "node --experimental-strip-types --experimental-test-module-mocks --test scripts/regras-casa-api.test.mjs"
   },

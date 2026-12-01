@@ -4,6 +4,7 @@
     "strict": true,
     "allowImportingTsExtensions": true,
     "ignoreDeprecations": "6.0",
+    "types": ["node"],
     "paths": {
       "@/*": ["./src/*"],
       "@/assets/*": ["./assets/*"]
