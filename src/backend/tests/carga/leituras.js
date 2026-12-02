@@ -1,4 +1,5 @@
-// Teste de carga (k6) só de leitura: não cria nem altera dados.
+// Teste de carga (k6) em rotas de leitura: não cria casas nem tarefas.
+// O login cria sessão; consultar tarefas pode atualizar estados vencidos e gerar notificações.
 // Uso (da raiz do repositório):
 //   $env:K6_EMAIL="..."; $env:K6_SENHA="..."; k6 run src/backend/tests/carga/leituras.js
 // BASE_URL padrão: http://localhost:8000 (use um ambiente local ou de staging).
