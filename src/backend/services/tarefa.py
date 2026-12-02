@@ -373,7 +373,10 @@ class ServicoTarefa:
                 self._montar_resposta(
                     tarefa,
                     agora,
-                    relacoes=(atribuicoes.get(id_tarefa, []), reclamacoes.get((id_tarefa, ciclo), [])),
+                    relacoes=(
+                        atribuicoes.get(id_tarefa, []),
+                        reclamacoes.get((id_tarefa, ciclo), []),
+                    ),
                 )
             )
         return resposta
