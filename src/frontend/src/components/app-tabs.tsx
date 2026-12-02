@@ -8,8 +8,12 @@ export default function AppTabs() {
     <NativeTabs
       backgroundColor={Caldera.limestone}
       disableTransparentOnScrollEdge
+      iconColor={{ default: Caldera.obsidian, selected: Caldera.obsidian }}
       indicatorColor={Caldera.ember}
-      labelStyle={{ selected: { color: Caldera.obsidian } }}
+      labelStyle={{
+        default: { color: Caldera.obsidian },
+        selected: { color: Caldera.obsidian },
+      }}
       tabBarRespectsIMEInsets
     >
       <NativeTabs.Trigger name="index">

@@ -19,6 +19,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStore } from "zustand";
@@ -40,8 +41,12 @@ import { carregarUsuarioAtual } from "@/services/tarefas-api";
 import { uriFoto } from "@/utils/foto";
 
 export default function HomeScreen() {
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const telaPequena = width < 600;
+  const estiloAcao = StyleSheet.flatten<ViewStyle>([
+    styles.actionButton,
+    width < 600 * fontScale && styles.actionButtonSmall,
+  ]);
   const casa = useStore(sessao, (estado) => estado.casaAtiva);
   const fotoCasa = casa?.foto ? uriFoto(casa.foto) : null;
   const [fotoComErro, setFotoComErro] = useState<string>();
@@ -189,6 +194,7 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   style={StyleSheet.flatten([
                     styles.button,
+                    estiloAcao,
                     styles.primaryButton,
                   ])}
                 >
@@ -203,6 +209,7 @@ export default function HomeScreen() {
                   accessibilityState={{ disabled: ocupado }}
                   style={StyleSheet.flatten([
                     styles.button,
+                    estiloAcao,
                     ocupado && styles.disabled,
                   ])}
                 >
@@ -214,7 +221,7 @@ export default function HomeScreen() {
                 <MotionPressable
                   accessibilityRole="button"
                   onPress={() => setDetalhesAbertos(true)}
-                  style={styles.button}
+                  style={[styles.button, estiloAcao]}
                 >
                   <Info color={Caldera.obsidian} size={18} />
                   <Text style={styles.buttonText}>Detalhes da casa</Text>
@@ -227,6 +234,7 @@ export default function HomeScreen() {
                   accessibilityState={{ disabled: ocupado }}
                   style={StyleSheet.flatten([
                     styles.button,
+                    estiloAcao,
                     ocupado && styles.disabled,
                   ])}
                 >
@@ -235,7 +243,11 @@ export default function HomeScreen() {
                 </MotionPressable>
               </Link>
               {casa && usuarioId && !ocupado && (
-                <ConvidarMorador casa={casa} usuarioId={usuarioId} />
+                <ConvidarMorador
+                  casa={casa}
+                  usuarioId={usuarioId}
+                  estiloBotao={estiloAcao}
+                />
               )}
             </View>
           </View>
@@ -346,7 +358,7 @@ export default function HomeScreen() {
                 accessibilityState={{ disabled: ocupado }}
                 disabled={ocupado}
                 onPress={trocarCasa}
-                style={[styles.button, ocupado && styles.disabled]}
+                style={[styles.button, estiloAcao, ocupado && styles.disabled]}
               >
                 <ArrowLeftRight color={Caldera.obsidian} size={18} />
                 <Text style={styles.buttonText}>Trocar de casa</Text>
@@ -357,7 +369,11 @@ export default function HomeScreen() {
                   accessibilityState={{ disabled: ocupado, busy: saindoDaCasa }}
                   disabled={ocupado}
                   onPress={() => setConfirmacaoAberta(true)}
-                  style={[styles.button, ocupado && styles.disabled]}
+                  style={[
+                    styles.button,
+                    estiloAcao,
+                    ocupado && styles.disabled,
+                  ]}
                 >
                   <UserMinus color={Caldera.obsidian} size={18} />
                   <Text style={styles.buttonText}>Sair desta casa</Text>
@@ -368,7 +384,7 @@ export default function HomeScreen() {
                 accessibilityState={{ disabled: ocupado, busy: saindo }}
                 onPress={() => void fazerLogout()}
                 disabled={ocupado}
-                style={[styles.button, ocupado && styles.disabled]}
+                style={[styles.button, estiloAcao, ocupado && styles.disabled]}
               >
                 <LogOut color={Caldera.obsidian} size={18} />
                 <Text style={styles.buttonText}>
@@ -529,6 +545,12 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.three },
+  actionButton: {
+    flexBasis: "45%",
+    flexGrow: 1,
+    alignSelf: "stretch",
+  },
+  actionButtonSmall: { flexBasis: "100%" },
   button: {
     alignSelf: "flex-start",
     alignItems: "center",
@@ -541,7 +563,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   primaryButton: { backgroundColor: Caldera.ember, borderColor: Caldera.ember },
-  buttonText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontWeight: "500",
+    flexShrink: 1,
+  },
   disabled: { opacity: 0.6 },
   error: { color: "#a32316", lineHeight: 22 },
   modalBackdrop: {

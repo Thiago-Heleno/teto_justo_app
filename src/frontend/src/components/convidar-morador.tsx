@@ -7,6 +7,8 @@ import {
   Text,
   TextInput,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import { Copy, RefreshCw, UserPlus, X } from "lucide-react-native";
 
@@ -21,15 +23,23 @@ import {
 export function ConvidarMorador({
   casa,
   usuarioId,
+  estiloBotao,
 }: {
   casa: Casa;
   usuarioId: string;
+  estiloBotao?: StyleProp<ViewStyle>;
 }) {
   if (usuarioId !== casa.fk_usuario_id) return null;
-  return <EmissaoConvite key={casa.id} casa={casa} />;
+  return <EmissaoConvite key={casa.id} casa={casa} estiloBotao={estiloBotao} />;
 }
 
-function EmissaoConvite({ casa }: { casa: Casa }) {
+function EmissaoConvite({
+  casa,
+  estiloBotao,
+}: {
+  casa: Casa;
+  estiloBotao?: StyleProp<ViewStyle>;
+}) {
   const [aberto, setAberto] = useState(false);
   const [convite, setConvite] = useState<ConviteCasa>();
   const [erro, setErro] = useState<string>();
@@ -129,7 +139,7 @@ function EmissaoConvite({ casa }: { casa: Casa }) {
       <MotionPressable
         accessibilityRole="button"
         onPress={() => void gerar()}
-        style={[styles.button, styles.primaryButton]}
+        style={[styles.button, styles.primaryButton, estiloBotao]}
       >
         <UserPlus color={Caldera.obsidian} size={18} />
         <Text style={styles.buttonText}>Convidar morador</Text>
@@ -268,6 +278,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   primaryButton: { backgroundColor: Caldera.ember, borderColor: Caldera.ember },
-  buttonText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontWeight: "500",
+    flexShrink: 1,
+  },
   error: { color: "#a32316", lineHeight: 22 },
 });
