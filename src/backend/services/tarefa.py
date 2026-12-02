@@ -1,6 +1,8 @@
 import secrets
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from heapq import merge
+from itertools import islice
 from typing import Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -45,6 +47,7 @@ class ServicoTarefa:
         self.notificacoes = ServicoNotificacao(cliente_supabase, tarefas_fundo)
         self.ciclo_vida = ServicoCicloVidaTarefa(cliente_supabase, self.notificacoes)
         self._moradores_politica_por_casa: dict[str, tuple[str, set[str]]] = {}
+        self._fusos_por_casa: dict[str, ZoneInfo] = {}
 
     def _buscar_tarefa_bruta(self, id_tarefa: UUID):
         resposta = self.supabase.table("tarefa").select("*").eq("id", str(id_tarefa)).execute()
@@ -62,10 +65,15 @@ class ServicoTarefa:
         return [registro["fk_usuario_id"] for registro in resposta.data]
 
     def _fuso_casa(self, id_casa: UUID | str) -> ZoneInfo:
+        id_casa = str(id_casa)
+        if id_casa in self._fusos_por_casa:
+            return self._fusos_por_casa[id_casa]
         resposta = self.supabase.table("casa").select("timezone").eq("id", str(id_casa)).execute()
         if not resposta.data:
             raise HTTPException(status_code=404, detail="Casa não encontrada.")
-        return fuso_armazenado(resposta.data[0].get("timezone")) or FUSO_UTC
+        fuso = fuso_armazenado(resposta.data[0].get("timezone")) or FUSO_UTC
+        self._fusos_por_casa[id_casa] = fuso
+        return fuso
 
     def _fuso_tarefa(self, tarefa: dict) -> ZoneInfo:
         return fuso_armazenado(tarefa.get("timezone")) or self._fuso_casa(tarefa["fk_casa_id"])
@@ -314,12 +322,61 @@ class ServicoTarefa:
         ServicoAutorizacaoCasa(self.supabase).garantir_acesso(tarefa["fk_casa_id"], id_usuario)
         return self._montar_resposta(tarefa)
 
+    def _iterar_pagina_por_casas(self, ids_casas: list[str], inicio: int, limite: int):
+        fim = inicio + limite
+        while inicio < fim:
+            tamanho = min(ServicoAutorizacaoCasa.TAMANHO_PAGINA, fim - inicio)
+            pagina = (
+                self.supabase.table("tarefa")
+                .select("*")
+                .in_("fk_casa_id", ids_casas)
+                .order("id")
+                .range(inicio, inicio + tamanho - 1)
+                .execute()
+            ).data or []
+            yield from pagina
+            if len(pagina) < tamanho:
+                break
+            inicio += len(pagina)
+
     def listar_tarefas_acessiveis(self, id_usuario: UUID, inicio: int = 0, limite: int = 100):
         autorizacao = ServicoAutorizacaoCasa(self.supabase)
         ids_casas = autorizacao.ids_casas_acessiveis(id_usuario)
-        registros = autorizacao.registros_por_ids("tarefa", "fk_casa_id", ids_casas, "*", ("id",))
-        pagina = sorted(registros, key=lambda tarefa: str(tarefa["id"]))[inicio : inicio + limite]
-        return [self._montar_resposta(tarefa) for tarefa in pagina]
+        if not ids_casas:
+            return []
+        if len(ids_casas) <= autorizacao.TAMANHO_LOTE:
+            pagina = list(self._iterar_pagina_por_casas(ids_casas, inicio, limite))
+        else:
+            lotes = [
+                self._iterar_pagina_por_casas(
+                    ids_casas[posicao : posicao + autorizacao.TAMANHO_LOTE], 0, inicio + limite
+                )
+                for posicao in range(0, len(ids_casas), autorizacao.TAMANHO_LOTE)
+            ]
+            registros = merge(*lotes, key=lambda tarefa: str(tarefa["id"]))
+            pagina = list(islice(registros, inicio, inicio + limite))
+
+        por_casa = defaultdict(list)
+        for tarefa in pagina:
+            por_casa[str(tarefa["fk_casa_id"])].append(str(tarefa["id"]))
+        relacoes = {
+            id_casa: self._relacoes_da_listagem(id_casa, ids_tarefas)
+            for id_casa, ids_tarefas in por_casa.items()
+        }
+        agora = datetime.now(timezone.utc)
+        resposta = []
+        for tarefa in pagina:
+            atribuicoes, reclamacoes = relacoes[str(tarefa["fk_casa_id"])]
+            id_tarefa = str(tarefa["id"])
+            ciclo = tarefa.get("reaberturas") or 0
+            resposta.append(
+                self._montar_resposta(
+                    tarefa,
+                    agora,
+                    relacoes=(atribuicoes.get(id_tarefa, []), reclamacoes.get((id_tarefa, ciclo), [])),
+                )
+            )
+        return resposta
 
     def listar_tarefas(self, inicio: int = 0, limite: int = 100):
         resposta = (

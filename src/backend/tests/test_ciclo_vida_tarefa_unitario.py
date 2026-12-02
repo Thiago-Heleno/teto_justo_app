@@ -107,6 +107,7 @@ def test_roleta_sem_atribuicao_nao_atrasa_nem_pode_ser_concluida(cenario):
     assert resposta["estado_atual"] == "pendente"
     assert resposta["usuarios_atribuidos"] == []
     assert resposta["roleta"]["estado"] == "expirada"
+    assert servico.listar_tarefas_acessiveis(UUID(tarefa["fk_usuario_id"])) == [resposta]
     assert servico.listar_tarefas_por_casa(UUID(tarefa["fk_casa_id"]), prazo="atrasadas") == []
     resultado = ServicoPenalidade(banco, BackgroundTasks()).processar_tarefas(agora)
     assert resultado["marcadas_nao_feitas"] == 0
@@ -176,7 +177,7 @@ def test_conclusao_de_dia_fixo_so_e_liberada_a_partir_da_meia_noite(cenario, des
         assert resultado["resultado_pontuacao"]["pontos_ganhos"] == 25
 
 
-@pytest.mark.parametrize("origem", ["leitura", "job"])
+@pytest.mark.parametrize("origem", ["leitura", "listagem", "job"])
 @pytest.mark.parametrize("dias_atraso,esperado", [(1, "atrasada"), (3, "nao_feito")])
 def test_leitura_e_job_aplicam_a_mesma_transicao_sem_mudar_pontos(
     cenario,
@@ -188,6 +189,9 @@ def test_leitura_e_job_aplicam_a_mesma_transicao_sem_mudar_pontos(
     tarefa["data_fim"] = (agora - timedelta(days=dias_atraso)).isoformat()
     if origem == "leitura":
         assert servico.buscar_tarefa(UUID(tarefa["id"]))["estado_atual"] == esperado
+    elif origem == "listagem":
+        resposta = servico.listar_tarefas_acessiveis(UUID(tarefa["fk_usuario_id"]))
+        assert resposta[0]["estado_atual"] == esperado
     else:
         ServicoPenalidade(banco, BackgroundTasks()).processar_tarefas(agora)
     assert tarefa["estado_atual"] == esperado

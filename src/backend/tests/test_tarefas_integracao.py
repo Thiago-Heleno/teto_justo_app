@@ -100,6 +100,33 @@ def test_crud_tarefa_no_supabase(
         assert inexistente.status_code == 404
 
 
+def test_listagem_geral_pagina_tarefas_com_responsaveis_no_supabase(
+    dependencias_temporarias, autenticacao_temporaria
+):
+    with TestClient(app, headers=autenticacao_temporaria["headers"]) as cliente:
+        criadas = []
+        for indice in range(3):
+            resposta = cliente.post(
+                "/tarefas/",
+                json={
+                    "nome": f"Tarefa de paginação {indice}",
+                    "peso": 1,
+                    "prazo_dias": 2,
+                    "atraso_maximo": 1,
+                    "fk_casa_id": dependencias_temporarias["casa_id"],
+                    "usuarios_atribuidos": [dependencias_temporarias["usuario_id"]],
+                },
+            )
+            assert resposta.status_code == 201, resposta.text
+            criadas.append(resposta.json())
+
+        ordenadas = sorted(criadas, key=lambda tarefa: tarefa["id"])
+        for inicio in (0, 2, 4):
+            pagina = cliente.get("/tarefas/", params={"inicio": inicio, "limite": 2})
+            assert pagina.status_code == 200, pagina.text
+            assert pagina.json() == ordenadas[inicio : inicio + 2]
+
+
 @pytest.mark.parametrize("modo_prazo", ["intervalo", "dia_fixo"])
 def test_tipo_e_modo_prazo_persistem_no_supabase(
     dependencias_temporarias, autenticacao_temporaria, modo_prazo

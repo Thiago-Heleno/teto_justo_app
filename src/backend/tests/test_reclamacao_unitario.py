@@ -556,7 +556,10 @@ def test_listagem_entrega_metadados_das_tarefas(cenario):
     assert tarefas[0]["reclamacoes_limite"] == 2
 
 
-def test_listagem_busca_responsaveis_e_votos_em_lote_sem_misturar_ciclos(cenario, monkeypatch):
+@pytest.mark.parametrize("listagem", ["casa", "acessiveis"])
+def test_listagem_busca_responsaveis_e_votos_em_lote_sem_misturar_ciclos(
+    cenario, monkeypatch, listagem
+):
     banco, _, tarefa, morador, _ = cenario
     outra_tarefa_id = str(uuid4())
     outro_responsavel = tarefa["fk_usuario_id"]
@@ -583,9 +586,12 @@ def test_listagem_busca_responsaveis_e_votos_em_lote_sem_misturar_ciclos(cenario
 
     monkeypatch.setattr(ConsultaEmMemoria, "execute", registrar_consulta)
     servico = ServicoTarefa(banco, id_usuario_atual=morador)
-    tarefas = {
-        item["id"]: item for item in servico.listar_tarefas_por_casa(UUID(tarefa["fk_casa_id"]))
-    }
+    resposta = (
+        servico.listar_tarefas_por_casa(UUID(tarefa["fk_casa_id"]))
+        if listagem == "casa"
+        else servico.listar_tarefas_acessiveis(morador)
+    )
+    tarefas = {item["id"]: item for item in resposta}
 
     assert tarefas[tarefa["id"]]["usuarios_atribuidos"] == [responsavel]
     assert tarefas[outra_tarefa_id]["usuarios_atribuidos"] == [outro_responsavel]
