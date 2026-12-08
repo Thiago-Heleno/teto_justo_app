@@ -497,7 +497,7 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
+  safeArea: { flex: 1, backgroundColor: Caldera.pumice },
   page: { flexGrow: 1, justifyContent: "center", padding: 24 },
   content: { width: "100%", maxWidth: 480, alignSelf: "center", gap: 8 },
   brand: {

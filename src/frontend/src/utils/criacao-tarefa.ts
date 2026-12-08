@@ -68,7 +68,6 @@ export function prepararTarefa(
     nome,
     descricao,
     peso,
-    dias,
     atrasoMaximo,
     modoPrazo,
     dataFixa,
@@ -80,6 +79,7 @@ export function prepararTarefa(
     diasSemana,
     semanas,
   } = formulario;
+  const dias = modoPrazo === "dia_fixo" ? 1 : formulario.dias;
   const erros: ErrosCriacao = {};
   const sortear = !rotativa && modoAtribuicao === "aleatorio";
   const idsValidos = new Set(moradores.map(({ id }) => id));
