@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { explicarPrazoTarefa, prepararTarefa } from "../src/utils/criacao-tarefa.ts";
+import {
+  explicarPrazoTarefa,
+  prepararTarefa,
+} from "../src/utils/criacao-tarefa.ts";
 import { formatarDataDigitada } from "../src/utils/data-fixa.ts";
 import { anguloGiroRoleta, rotulosRoleta } from "../src/utils/roleta.ts";
 
@@ -35,6 +38,24 @@ const formulario = {
 };
 const preparar = (alteracoes = {}) =>
   prepararTarefa({ ...formulario, ...alteracoes }, moradores);
+
+test("dia fixo permite criar sem selecionar prazo, inclusive no rodízio", () => {
+  for (const rotativa of [false, true]) {
+    for (const dias of [null, 5]) {
+      const { tarefa, erros } = preparar({
+        modoPrazo: "dia_fixo",
+        dataFixa: "29-02-2028",
+        dias,
+        rotativa,
+        participantes: ["ana", "bruno"],
+        diasSemana: [1],
+      });
+      assert.deepEqual(erros, {});
+      assert.equal(tarefa.prazo_dias, 1);
+      assert.equal(tarefa.modo_prazo, "dia_fixo");
+    }
+  }
+});
 
 test("explicação do intervalo acompanha o prazo selecionado e concorda com um dia", () => {
   for (const dias of [1, 2, 3, 4, 5]) {

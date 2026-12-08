@@ -607,40 +607,42 @@ export default function NovaTarefaScreen() {
                     </View>
                     <ErroCampo mensagem={erros.peso} />
                   </View>
-                  <View style={styles.section}>
-                    <Text style={styles.body}>Prazo *</Text>
-                    <Text style={styles.help}>Escolha de 1 a 5 dias.</Text>
-                    <View
-                      style={styles.options}
-                      accessibilityRole="radiogroup"
-                      accessibilityLabel="Prazo"
-                    >
-                      {prazosTarefa.map((opcao) => (
-                        <MotionPressable
-                          key={opcao}
-                          accessibilityRole="radio"
-                          accessibilityLabel={`${opcao} ${opcao === 1 ? "dia" : "dias"}`}
-                          accessibilityState={{ checked: dias === opcao }}
-                          aria-checked={dias === opcao}
-                          onPress={() => {
-                            setDias(opcao);
-                            setErros((atuais) => ({
-                              ...atuais,
-                              prazo: undefined,
-                            }));
-                          }}
-                          style={[
-                            styles.option,
-                            dias === opcao && styles.selected,
-                          ]}
-                        >
-                          <IndicadorSelecao selecionado={dias === opcao} />
-                          <Text style={styles.body}>{opcao}</Text>
-                        </MotionPressable>
-                      ))}
+                  {modoPrazo === "intervalo" && (
+                    <View style={styles.section}>
+                      <Text style={styles.body}>Prazo *</Text>
+                      <Text style={styles.help}>Escolha de 1 a 5 dias.</Text>
+                      <View
+                        style={styles.options}
+                        accessibilityRole="radiogroup"
+                        accessibilityLabel="Prazo"
+                      >
+                        {prazosTarefa.map((opcao) => (
+                          <MotionPressable
+                            key={opcao}
+                            accessibilityRole="radio"
+                            accessibilityLabel={`${opcao} ${opcao === 1 ? "dia" : "dias"}`}
+                            accessibilityState={{ checked: dias === opcao }}
+                            aria-checked={dias === opcao}
+                            onPress={() => {
+                              setDias(opcao);
+                              setErros((atuais) => ({
+                                ...atuais,
+                                prazo: undefined,
+                              }));
+                            }}
+                            style={[
+                              styles.option,
+                              dias === opcao && styles.selected,
+                            ]}
+                          >
+                            <IndicadorSelecao selecionado={dias === opcao} />
+                            <Text style={styles.body}>{opcao}</Text>
+                          </MotionPressable>
+                        ))}
+                      </View>
+                      <ErroCampo mensagem={erros.prazo} />
                     </View>
-                    <ErroCampo mensagem={erros.prazo} />
-                  </View>
+                  )}
                   <View style={styles.section}>
                     <Text style={styles.body}>Tolerância após o prazo *</Text>
                     <Text style={styles.help}>
@@ -701,7 +703,14 @@ export default function NovaTarefaScreen() {
                         accessibilityState={{
                           checked: modoPrazo === "dia_fixo",
                         }}
-                        onPress={() => setModoPrazo("dia_fixo")}
+                        onPress={() => {
+                          setModoPrazo("dia_fixo");
+                          setDias(1);
+                          setErros((atuais) => ({
+                            ...atuais,
+                            prazo: undefined,
+                          }));
+                        }}
                         style={[
                           styles.option,
                           modoPrazo === "dia_fixo" && styles.selected,
