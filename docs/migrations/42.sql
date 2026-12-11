@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS convite_casa (
 CREATE INDEX IF NOT EXISTS idx_convite_casa_casa_expira
   ON convite_casa (fk_casa_id, expira_em);
 
+ALTER TABLE convite_casa ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE convite_casa FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE convite_casa TO service_role;
 
 COMMIT;
