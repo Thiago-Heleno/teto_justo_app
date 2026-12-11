@@ -1,4 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { useFonts } from "expo-font";
 import { useEffect, useRef, useState } from "react";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
@@ -13,6 +14,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useStore } from "zustand";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import { PromptNotificacoesPwa } from "@/components/prompt-notificacoes-pwa";
 import { Caldera } from "@/constants/theme";
 import { iniciarAutenticacao } from "@/services/autenticacao-api";
 import {
@@ -50,6 +52,13 @@ if (Platform.OS !== "web") {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [fontesCarregadas, erroFontes] = useFonts({
+    BarlowCondensed_700Bold: require("../../assets/fonts/BarlowCondensed_700Bold.ttf"),
+    Inter_400Regular: require("../../assets/fonts/Inter_400Regular.ttf"),
+    Inter_500Medium: require("../../assets/fonts/Inter_500Medium.ttf"),
+    Inter_600SemiBold: require("../../assets/fonts/Inter_600SemiBold.ttf"),
+    Inter_700Bold: require("../../assets/fonts/Inter_700Bold.ttf"),
+  });
   const { token, pronta, casaAtiva } = useStore(sessao);
   const [aviso, setAviso] = useState<string>();
   const ultimaResposta = useRef<string | null>(null);
@@ -101,11 +110,16 @@ export default function RootLayout() {
         if (response && montado) void abrir(response).catch(() => {});
       })
       .catch(() => {});
+
     return () => {
       montado = false;
       assinatura.remove();
     };
   }, [pronta, token]);
+
+  if (!fontesCarregadas && !erroFontes) {
+    return null;
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -132,6 +146,9 @@ export default function RootLayout() {
               </Text>
             )}
             <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="convite" />
+              <Stack.Screen name="instalar-iphone" />
+              <Stack.Screen name="termos" />
               <Stack.Protected guard={!token}>
                 <Stack.Screen name="login" />
               </Stack.Protected>
@@ -147,6 +164,7 @@ export default function RootLayout() {
                 <Stack.Screen name="rotatividades" />
               </Stack.Protected>
             </Stack>
+            {pronta && Boolean(token) && <PromptNotificacoesPwa />}
           </>
         )}
       </ThemeProvider>

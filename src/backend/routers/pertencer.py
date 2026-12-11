@@ -6,6 +6,8 @@ from core.autenticacao import UsuarioAtual
 from core.database import get_supabase
 from schemas.pertencer import (
     PertencerCriar,
+    PertencerFeriasAtualizar,
+    PertencerFeriasResposta,
     PertencerResposta,
 )
 from services.autorizacao import ServicoAutorizacaoCasa
@@ -49,6 +51,22 @@ def buscar_pertencer(
 ):
     ServicoAutorizacaoCasa(supabase).garantir_acesso(fk_casa_id, usuario_atual.id)
     return ServicoPertencer(supabase).buscar_pertencer(fk_usuario_id, fk_casa_id)
+
+
+@router.patch(
+    "/{fk_usuario_id}/{fk_casa_id}/ferias",
+    response_model=PertencerFeriasResposta,
+)
+def atualizar_ferias(
+    fk_usuario_id: UUID,
+    fk_casa_id: UUID,
+    dados: PertencerFeriasAtualizar,
+    usuario_atual: UsuarioAtual,
+    supabase=Depends(get_supabase),
+):
+    return ServicoPertencer(supabase).atualizar_ferias(
+        fk_usuario_id, fk_casa_id, dados.em_ferias, usuario_atual.id
+    )
 
 
 @router.delete(

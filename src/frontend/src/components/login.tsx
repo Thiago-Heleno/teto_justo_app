@@ -1,24 +1,33 @@
+import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
-import { KeyRound, LogIn, UserPlus } from "lucide-react-native";
+import {
+  FileText,
+  KeyRound,
+  LogIn,
+  Smartphone,
+  UserPlus,
+} from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Caldera } from "@/constants/theme";
+import { MotionPressable } from "@/components/motion-pressable";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import { entrar } from "@/services/autenticacao-api";
 
 export function LoginScreen({
   aviso,
+  avisoConvite,
   emailInicial = "",
   mensagemCadastro,
   onCriarConta,
@@ -26,12 +35,16 @@ export function LoginScreen({
   onIniciarLogin,
 }: {
   aviso?: string;
+  avisoConvite?: string;
   emailInicial?: string;
   mensagemCadastro?: string;
   onCriarConta: (email: string) => void;
   onEsqueciSenha: (email: string) => void;
   onIniciarLogin: () => void;
 }) {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const compacto = width < 600;
   const [email, setEmail] = useState(emailInicial);
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string>();
@@ -77,54 +90,66 @@ export function LoginScreen({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView
-        style={styles.safeArea}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.page}
+          contentContainerStyle={[styles.page, compacto && styles.pageSmall]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
+          <View style={[styles.card, compacto && styles.cardSmall]}>
             <Text style={styles.brand}>TETO JUSTO</Text>
             <Text accessibilityRole="header" style={styles.title}>
-              Entre na sua casa.
+              ENTRE NA SUA CASA.
             </Text>
             <Text style={styles.subtitle}>
               Use sua conta para acompanhar as tarefas e a pontuação.
             </Text>
 
-            <Text style={styles.label}>E-mail</Text>
-            <TextInput
-              accessibilityLabel="E-mail"
-              style={styles.input}
-              placeholder="Seu e-mail"
-              placeholderTextColor="#666"
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              keyboardType="email-address"
-              editable={!enviando}
-            />
-            <Text style={styles.label}>Senha</Text>
-            <TextInput
-              accessibilityLabel="Senha"
-              style={styles.input}
-              placeholder="Sua senha"
-              placeholderTextColor="#666"
-              value={senha}
-              onChangeText={setSenha}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="current-password"
-              secureTextEntry
-              editable={!enviando}
-              returnKeyType="go"
-              onSubmitEditing={() => void fazerLogin()}
-            />
+            {avisoConvite && (
+              <View style={styles.inviteBanner}>
+                <Text style={styles.inviteText}>{avisoConvite}</Text>
+              </View>
+            )}
+
+            <View style={styles.field}>
+              <Text style={styles.label}>E-mail</Text>
+              <TextInput
+                accessibilityLabel="E-mail"
+                style={styles.input}
+                placeholder="Seu e-mail"
+                placeholderTextColor="#666"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                keyboardType="email-address"
+                editable={!enviando}
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Senha</Text>
+              <TextInput
+                accessibilityLabel="Senha"
+                style={styles.input}
+                placeholder="Sua senha"
+                placeholderTextColor="#666"
+                value={senha}
+                onChangeText={setSenha}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="current-password"
+                secureTextEntry
+                editable={!enviando}
+                returnKeyType="go"
+                onSubmitEditing={() => void fazerLogin()}
+              />
+            </View>
+
             {(erro || aviso) && (
               <Text accessibilityRole="alert" style={styles.error}>
                 {erro || aviso}
@@ -135,46 +160,78 @@ export function LoginScreen({
                 {mensagemCadastro}
               </Text>
             )}
-            <Pressable
+
+            <MotionPressable
               accessibilityLabel="Entrar"
               accessibilityRole="button"
               accessibilityState={{ disabled: enviando, busy: enviando }}
               aria-busy={enviando}
               disabled={enviando}
               onPress={() => void fazerLogin()}
-              style={[styles.button, enviando && styles.disabled]}
+              style={[styles.primaryButton, enviando && styles.disabled]}
             >
               {enviando ? (
-                <ActivityIndicator color={Caldera.chalk} />
+                <>
+                  <ActivityIndicator color={Caldera.obsidian} />
+                  <Text style={styles.buttonText}>Entrando…</Text>
+                </>
               ) : (
                 <>
-                  <LogIn color={Caldera.chalk} size={18} />
+                  <LogIn color={Caldera.obsidian} size={18} />
                   <Text style={styles.buttonText}>Entrar</Text>
                 </>
               )}
-            </Pressable>
-            <Pressable
-              accessibilityLabel="Esqueci minha senha"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: enviando }}
-              disabled={enviando}
-              onPress={() => onEsqueciSenha(email.trim())}
-              style={styles.createAccountButton}
-            >
-              <KeyRound color={Caldera.obsidian} size={18} />
-              <Text style={styles.createAccountText}>Esqueci minha senha</Text>
-            </Pressable>
-            <Pressable
-              accessibilityLabel="Criar conta"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: enviando }}
-              disabled={enviando}
-              onPress={() => onCriarConta(email.trim())}
-              style={styles.createAccountButton}
-            >
-              <UserPlus color={Caldera.obsidian} size={18} />
-              <Text style={styles.createAccountText}>Criar conta</Text>
-            </Pressable>
+            </MotionPressable>
+
+            <View style={styles.linksRow}>
+              <MotionPressable
+                accessibilityLabel="Esqueci minha senha"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: enviando }}
+                disabled={enviando}
+                onPress={() => onEsqueciSenha(email.trim())}
+                style={styles.secondaryButton}
+              >
+                <KeyRound color={Caldera.obsidian} size={18} />
+                <Text style={styles.buttonText}>Esqueci minha senha</Text>
+              </MotionPressable>
+              <MotionPressable
+                accessibilityLabel="Criar conta"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: enviando }}
+                disabled={enviando}
+                onPress={() => onCriarConta(email.trim())}
+                style={styles.secondaryButton}
+              >
+                <UserPlus color={Caldera.obsidian} size={18} />
+                <Text style={styles.buttonText}>Criar conta</Text>
+              </MotionPressable>
+            </View>
+
+            <View style={styles.footerLinks}>
+              {Platform.OS === "web" && (
+                <MotionPressable
+                  accessibilityRole="link"
+                  disabled={enviando}
+                  onPress={() => router.push("/instalar-iphone")}
+                  style={styles.textLink}
+                >
+                  <Smartphone color={Caldera.obsidian} size={16} />
+                  <Text style={styles.textLinkLabel}>
+                    Como instalar no iPhone
+                  </Text>
+                </MotionPressable>
+              )}
+              <MotionPressable
+                accessibilityRole="link"
+                disabled={enviando}
+                onPress={() => router.push("/termos")}
+                style={styles.textLink}
+              >
+                <FileText color={Caldera.obsidian} size={16} />
+                <Text style={styles.textLinkLabel}>Termos de Uso</Text>
+              </MotionPressable>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -183,55 +240,133 @@ export function LoginScreen({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
-  page: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  card: { width: "100%", maxWidth: 440, alignSelf: "center" },
+  safeArea: { flex: 1, backgroundColor: Caldera.pumice },
+  flex: { flex: 1 },
+  page: { flexGrow: 1, justifyContent: "center", padding: Spacing.four },
+  pageSmall: { padding: Spacing.three },
+  card: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    backgroundColor: Caldera.limestone,
+    borderRadius: 32,
+    padding: Spacing.five,
+    gap: Spacing.three,
+  },
+  cardSmall: { borderRadius: 24, padding: Spacing.three },
   brand: {
     color: Caldera.ember,
-    fontWeight: "800",
-    letterSpacing: 2,
-    marginBottom: 24,
+    fontFamily: BodyFont.bold,
+    fontSize: 14,
+    letterSpacing: 1.5,
   },
-  title: { fontSize: 36, fontWeight: "800", color: Caldera.obsidian },
+  title: {
+    fontFamily: CompactFont,
+    fontSize: 44,
+    lineHeight: 46,
+    color: Caldera.obsidian,
+  },
   subtitle: {
+    fontFamily: BodyFont.regular,
     fontSize: 16,
     lineHeight: 24,
-    color: "#555",
-    marginTop: 12,
-    marginBottom: 32,
+    color: Caldera.obsidian,
   },
-  label: { color: Caldera.obsidian, fontWeight: "600", marginBottom: 8 },
+  inviteBanner: {
+    backgroundColor: Caldera.sulfur,
+    borderRadius: 16,
+    padding: Spacing.three,
+    borderWidth: 1,
+    borderColor: Caldera.obsidian,
+  },
+  inviteText: {
+    fontFamily: BodyFont.medium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Caldera.obsidian,
+  },
+  field: { gap: Spacing.two },
+  label: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
   input: {
-    backgroundColor: Caldera.chalk,
+    backgroundColor: Caldera.pumice,
     color: Caldera.obsidian,
     borderWidth: 1,
-    borderColor: Caldera.pumice,
-    borderRadius: 12,
-    padding: 16,
+    borderColor: Caldera.obsidian,
+    borderRadius: 16,
+    padding: 14,
+    fontFamily: BodyFont.regular,
     fontSize: 16,
-    marginBottom: 20,
   },
-  button: {
+  primaryButton: {
     backgroundColor: Caldera.ember,
-    padding: 18,
-    borderRadius: 12,
+    borderColor: Caldera.ember,
+    borderWidth: 1.5,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 14,
+    borderRadius: 800,
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    marginTop: 8,
+    gap: Spacing.two,
+    marginTop: Spacing.one,
   },
-  buttonText: { color: Caldera.chalk, fontWeight: "700", fontSize: 16 },
+  secondaryButton: {
+    flexGrow: 1,
+    borderWidth: 1.5,
+    borderColor: Caldera.obsidian,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 12,
+    borderRadius: 800,
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: Spacing.two,
+  },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
+  linksRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.two,
+  },
+  footerLinks: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: Spacing.three,
+    paddingTop: Spacing.two,
+    borderTopWidth: 1,
+    borderTopColor: Caldera.pumice,
+  },
+  textLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+  },
+  textLinkLabel: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.medium,
+    fontSize: 14,
+    textDecorationLine: "underline",
+  },
   disabled: { opacity: 0.6 },
-  error: { color: "#a32316", marginBottom: 12, lineHeight: 22 },
-  success: { color: "#176b39", marginBottom: 12, lineHeight: 22 },
-  createAccountButton: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-    padding: 16,
-    marginTop: 8,
+  error: {
+    color: "#a32316",
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
   },
-  createAccountText: { color: Caldera.obsidian, fontWeight: "600" },
+  success: {
+    color: "#176b39",
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
+  },
 });

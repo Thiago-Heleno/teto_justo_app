@@ -23,6 +23,10 @@ _LOCK_PROCESSAMENTO = Lock()
 _HORIZONTE_DIAS = 60
 
 
+class _ParticipantesEmFeriasError(Exception):
+    pass
+
+
 def datas_ocorrencias(configuracao: dict, de: date, ate: date) -> list[date]:
     ancora = date.fromisoformat(str(configuracao["semana_ancora"])[:10])
     inicio_semana = ancora - timedelta(days=ancora.weekday())
@@ -61,6 +65,7 @@ class ServicoAgendamentoRotatividade:
         autorizacao.garantir_responsaveis_da_casa(
             dados.fk_casa_id,
             dados.participantes,
+            excluir_ferias=False,
         )
         if dados.usar_roleta:
             ativos = self._moradores_ativos(dados.fk_casa_id)
@@ -335,15 +340,25 @@ class ServicoAgendamentoRotatividade:
         )
         return distribuicao.atribuicoes[0].usuario_id
 
-    def _moradores_ativos(self, id_casa: UUID | str) -> set[str]:
+    def _moradores_ativos_detalhes(self, id_casa: UUID | str) -> tuple[set[str], set[str]]:
         vinculos = (
             self.supabase.table("pertencer")
-            .select("fk_usuario_id")
+            .select("fk_usuario_id,em_ferias")
             .eq("fk_casa_id", str(id_casa))
             .eq("ativo", True)
             .execute()
         ).data
-        return {str(vinculo["fk_usuario_id"]) for vinculo in vinculos}
+        ativos = {str(vinculo["fk_usuario_id"]) for vinculo in vinculos}
+        disponiveis = {
+            str(vinculo["fk_usuario_id"])
+            for vinculo in vinculos
+            if not bool(vinculo.get("em_ferias", False))
+        }
+        return ativos, disponiveis
+
+    def _moradores_ativos(self, id_casa: UUID | str) -> set[str]:
+        ativos, _ = self._moradores_ativos_detalhes(id_casa)
+        return ativos
 
     def _membros_elegiveis(self, configuracao: dict, *, exigir: bool = True) -> tuple[UUID, ...]:
         participantes = (
@@ -353,13 +368,22 @@ class ServicoAgendamentoRotatividade:
             .order("ordem")
             .execute()
         ).data
-        membros_da_casa = self._moradores_ativos(configuracao["fk_casa_id"])
+        ativos_da_casa, disponiveis_da_casa = self._moradores_ativos_detalhes(
+            configuracao["fk_casa_id"]
+        )
+        membros_ativos = tuple(
+            UUID(str(participante["fk_usuario_id"]))
+            for participante in participantes
+            if str(participante["fk_usuario_id"]) in ativos_da_casa
+        )
         membros = tuple(
             UUID(str(participante["fk_usuario_id"]))
             for participante in participantes
-            if str(participante["fk_usuario_id"]) in membros_da_casa
+            if str(participante["fk_usuario_id"]) in disponiveis_da_casa
         )
         if exigir and not membros:
+            if membros_ativos:
+                raise _ParticipantesEmFeriasError()
             raise HTTPException(
                 status_code=409,
                 detail="O rodízio não possui participantes vinculados à casa.",
@@ -511,6 +535,8 @@ class ServicoAgendamentoRotatividade:
         }
         try:
             membros = self._membros_elegiveis(configuracao)
+        except _ParticipantesEmFeriasError:
+            return 0
         except HTTPException:
             if not configuracao.get("usar_roleta"):
                 try:

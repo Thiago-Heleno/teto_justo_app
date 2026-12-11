@@ -5,8 +5,14 @@ import {
   removerCasaSelecionada,
   salvarCasaSelecionada,
 } from "./casa-storage.ts";
+import {
+  lerConvitePendente,
+  removerConvitePendente,
+  salvarConvitePendente,
+} from "./convite-storage.ts";
 import type { Casa } from "./casas-api.ts";
 import { lerToken, removerToken, salvarToken } from "./token-storage.ts";
+import { extrairCodigoConvite } from "../utils/convite.ts";
 
 export const sessao = createStore<{
   token: string | null;
@@ -14,12 +20,14 @@ export const sessao = createStore<{
   casaAtiva: Casa | null;
   casaPreferidaId: string | null;
   restaurarCasa: boolean;
+  convitePendente: string | null;
 }>(() => ({
   token: null,
   pronta: false,
   casaAtiva: null,
   casaPreferidaId: null,
   restaurarCasa: true,
+  convitePendente: null,
 }));
 
 let encerrando: Promise<void> | null = null;
@@ -34,9 +42,15 @@ function gravar(acao: () => Promise<void>) {
 
 export async function restaurarSessao() {
   await gravar(async () => {
-    const token = await lerToken();
+    const [token, conviteSalvo] = await Promise.all([
+      lerToken(),
+      lerConvitePendente().catch(() => null),
+    ]);
     const casaPreferidaId = token
       ? await lerCasaSelecionada().catch(() => null)
+      : null;
+    const conviteNormalizado = conviteSalvo
+      ? extrairCodigoConvite(conviteSalvo)
       : null;
 
     sessao.setState({
@@ -44,6 +58,7 @@ export async function restaurarSessao() {
       casaPreferidaId,
       casaAtiva: null,
       restaurarCasa: true,
+      convitePendente: conviteNormalizado || null,
     });
   });
 }
@@ -59,6 +74,24 @@ export async function salvarSessao(token: string) {
       casaPreferidaId: null,
       restaurarCasa: true,
     });
+  });
+}
+
+export async function definirConvitePendente(codigo: string) {
+  const normalizado = extrairCodigoConvite(codigo);
+  if (!normalizado) return null;
+
+  await gravar(async () => {
+    await salvarConvitePendente(normalizado);
+    sessao.setState({ convitePendente: normalizado });
+  });
+  return normalizado;
+}
+
+export async function limparConvitePendente() {
+  await gravar(async () => {
+    sessao.setState({ convitePendente: null });
+    await removerConvitePendente().catch(() => {});
   });
 }
 

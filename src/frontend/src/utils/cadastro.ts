@@ -46,3 +46,39 @@ export function validarNovaSenha(
 export function validarCadastro(dados: DadosCadastro): ErrosCadastro {
   return { ...validarPerfil(dados), ...validarNovaSenha(dados) };
 }
+
+export type DadosAlteracaoSenha = {
+  senhaAtual: string;
+  novaSenha: string;
+  confirmacao: string;
+};
+
+export type ErrosAlteracaoSenha = Partial<
+  Record<keyof DadosAlteracaoSenha, string>
+>;
+
+export function validarAlteracaoSenha(
+  dados: DadosAlteracaoSenha,
+): ErrosAlteracaoSenha {
+  const erros: ErrosAlteracaoSenha = {};
+  if (!dados.senhaAtual.trim()) {
+    erros.senhaAtual = "Informe sua senha atual.";
+  }
+
+  const validacaoNova = validarNovaSenha({
+    senha: dados.novaSenha,
+    confirmacao: dados.confirmacao,
+  });
+  if (validacaoNova.senha) {
+    erros.novaSenha = validacaoNova.senha;
+  } else if (new TextEncoder().encode(dados.novaSenha).length > 72) {
+    erros.novaSenha = "A senha deve ter no máximo 72 bytes.";
+  } else if (dados.senhaAtual && dados.novaSenha === dados.senhaAtual) {
+    erros.novaSenha = "A nova senha deve ser diferente da senha atual.";
+  }
+  if (validacaoNova.confirmacao) {
+    erros.confirmacao = validacaoNova.confirmacao;
+  }
+
+  return erros;
+}

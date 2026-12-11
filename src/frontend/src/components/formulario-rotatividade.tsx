@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Switch, Text, TextInput, View } from "react-native";
 import { Save, X } from "lucide-react-native";
 
 import { Avatar } from "@/components/avatar";
 import { Acao, styles } from "@/components/gerenciamento-ui";
+import { MotionPressable } from "@/components/motion-pressable";
+import { Caldera } from "@/constants/theme";
 import {
   diasSemanaTarefa,
   intervalosSemanasTarefa,
@@ -37,7 +39,7 @@ function Opcoes({
       <Text style={styles.label}>{titulo}</Text>
       <View style={styles.row}>
         {valores.map((v) => (
-          <Pressable
+          <MotionPressable
             key={v}
             accessibilityRole="radio"
             accessibilityLabel={`${titulo}: ${v}`}
@@ -46,11 +48,14 @@ function Opcoes({
             onPress={() => selecionar(v)}
             style={[
               styles.button,
-              valor === v && { backgroundColor: "#fc5000" },
+              valor === v && {
+                backgroundColor: Caldera.ember,
+                borderColor: Caldera.ember,
+              },
             ]}
           >
             <Text style={styles.buttonText}>{v}</Text>
-          </Pressable>
+          </MotionPressable>
         ))}
       </View>
     </View>
@@ -205,14 +210,17 @@ export function FormularioRotatividade({
           <Text style={styles.label}>Modo do prazo</Text>
           <View style={styles.row}>
             {(["intervalo", "dia_fixo"] as const).map((v) => (
-              <Pressable
+              <MotionPressable
                 key={v}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: modo === v, disabled: ocupado }}
                 disabled={ocupado}
                 style={[
                   styles.button,
-                  modo === v && { backgroundColor: "#fc5000" },
+                  modo === v && {
+                    backgroundColor: Caldera.ember,
+                    borderColor: Caldera.ember,
+                  },
                 ]}
                 onPress={() => setModo(v)}
               >
@@ -221,13 +229,13 @@ export function FormularioRotatividade({
                     ? "Dias após a ocorrência"
                     : "Dia da ocorrência"}
                 </Text>
-              </Pressable>
+              </MotionPressable>
             ))}
           </View>
           <Text style={styles.label}>Dias da semana</Text>
           <View style={styles.row}>
             {diasSemanaTarefa.map((d) => (
-              <Pressable
+              <MotionPressable
                 key={d.valor}
                 accessibilityRole="checkbox"
                 accessibilityLabel={d.rotulo}
@@ -238,7 +246,10 @@ export function FormularioRotatividade({
                 disabled={ocupado}
                 style={[
                   styles.button,
-                  dias.includes(d.valor) && { backgroundColor: "#fc5000" },
+                  dias.includes(d.valor) && {
+                    backgroundColor: Caldera.ember,
+                    borderColor: Caldera.ember,
+                  },
                 ]}
                 onPress={() =>
                   setDias((lista) =>
@@ -249,7 +260,7 @@ export function FormularioRotatividade({
                 }
               >
                 <Text style={styles.buttonText}>{d.abreviacao}</Text>
-              </Pressable>
+              </MotionPressable>
             ))}
           </View>
           <Text style={styles.label}>Participantes — mínimo de dois</Text>
@@ -260,7 +271,7 @@ export function FormularioRotatividade({
               .join(" → ") || "Nenhum"}
           </Text>
           {moradores.map((m) => (
-            <Pressable
+            <MotionPressable
               key={m.id}
               accessibilityRole="checkbox"
               accessibilityLabel={`Participante ${m.nome}`}
@@ -272,7 +283,10 @@ export function FormularioRotatividade({
               style={[
                 styles.button,
                 styles.row,
-                participantes.includes(m.id) && { backgroundColor: "#fc5000" },
+                participantes.includes(m.id) && {
+                  backgroundColor: Caldera.ember,
+                  borderColor: Caldera.ember,
+                },
               ]}
               onPress={() =>
                 setParticipantes((lista) =>
@@ -283,8 +297,11 @@ export function FormularioRotatividade({
               }
             >
               <Avatar nome={m.nome} foto={m.foto} tamanho={40} />
-              <Text style={styles.buttonText}>{m.nome}</Text>
-            </Pressable>
+              <Text style={styles.buttonText}>
+                {m.nome}
+                {m.em_ferias ? " (Em férias)" : ""}
+              </Text>
+            </MotionPressable>
           ))}
         </>
       )}

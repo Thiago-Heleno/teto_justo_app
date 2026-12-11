@@ -8,7 +8,6 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from postgrest.exceptions import APIError
 
 from schemas.casa import CasaAtualizar, CasaCriar
 from services.casa import ServicoCasa
@@ -382,26 +381,58 @@ def test_atualizar_casa_inexistente_gera_404(servico, consulta, id_casa, id_usua
     consulta.update.assert_called_once_with({"nome": "Casa inexistente"})
 
 
-def test_excluir_casa_existente_retorna_true(servico, consulta, id_casa, id_usuario, registro_casa):
+def test_excluir_casa_existente_limpa_dependencias_e_retorna_true(
+    servico, banco, consulta, id_casa, id_usuario, registro_casa
+):
+    id_rot = str(uuid4())
     consulta.execute.side_effect = [
-        SimpleNamespace(data=[{"fk_usuario_id": str(id_usuario)}]),
-        SimpleNamespace(data=[registro_casa]),
+        SimpleNamespace(data=[{"fk_usuario_id": str(id_usuario)}]),  # autorizacao
+        SimpleNamespace(data=[{"id": id_rot}]),  # select rotatividade ids
+        SimpleNamespace(data=[]),  # delete score_event
+        SimpleNamespace(data=[]),  # delete tarefa
+        SimpleNamespace(data=[]),  # delete rotatividade_participante
+        SimpleNamespace(data=[]),  # delete rotatividade
+        SimpleNamespace(data=[]),  # delete multa_casa
+        SimpleNamespace(data=[]),  # delete regra_casa
+        SimpleNamespace(data=[]),  # delete lista_compra
+        SimpleNamespace(data=[]),  # delete convite_casa
+        SimpleNamespace(data=[]),  # delete pertencer
+        SimpleNamespace(data=[registro_casa]),  # delete casa
     ]
 
     resultado = servico.excluir_casa(id_casa, id_usuario)
 
     assert resultado is True
-    consulta.delete.assert_called_once_with()
-    assert consulta.eq.call_args_list == [
-        call("id", str(id_casa)),
-        call("id", str(id_casa)),
+    tabelas_chamadas = [c.args[0] for c in banco.table.call_args_list]
+    assert tabelas_chamadas == [
+        "casa",
+        "rotatividade",
+        "score_event",
+        "tarefa",
+        "rotatividade_participante",
+        "rotatividade",
+        "multa_casa",
+        "regra_casa",
+        "lista_compra",
+        "convite_casa",
+        "pertencer",
+        "casa",
     ]
 
 
 def test_excluir_casa_inexistente_gera_404(servico, consulta, id_casa, id_usuario):
     consulta.execute.side_effect = [
-        SimpleNamespace(data=[{"fk_usuario_id": str(id_usuario)}]),
-        SimpleNamespace(data=[]),
+        SimpleNamespace(data=[{"fk_usuario_id": str(id_usuario)}]),  # autorizacao
+        SimpleNamespace(data=[]),  # select rotatividade ids
+        SimpleNamespace(data=[]),  # delete score_event
+        SimpleNamespace(data=[]),  # delete tarefa
+        SimpleNamespace(data=[]),  # delete rotatividade
+        SimpleNamespace(data=[]),  # delete multa_casa
+        SimpleNamespace(data=[]),  # delete regra_casa
+        SimpleNamespace(data=[]),  # delete lista_compra
+        SimpleNamespace(data=[]),  # delete convite_casa
+        SimpleNamespace(data=[]),  # delete pertencer
+        SimpleNamespace(data=[]),  # delete casa -> vazio
     ]
 
     with pytest.raises(HTTPException) as erro:
@@ -409,19 +440,46 @@ def test_excluir_casa_inexistente_gera_404(servico, consulta, id_casa, id_usuari
 
     assert erro.value.status_code == 404
     assert erro.value.detail == "Casa não encontrada."
-    consulta.delete.assert_called_once_with()
 
 
-def test_excluir_casa_com_eventos_preserva_historico(servico, consulta, id_casa, id_usuario):
+def test_transferir_administrador_atualiza_dono_e_garante_vinculo_do_anterior(
+    servico, consulta, id_casa, id_usuario, registro_casa
+):
+    novo_admin = uuid4()
+    casa_atualizada = {**registro_casa, "fk_usuario_id": str(novo_admin)}
     consulta.execute.side_effect = [
-        SimpleNamespace(data=[{"fk_usuario_id": str(id_usuario)}]),
-        APIError({"code": "23503", "message": "foreign key violation"}),
+        SimpleNamespace(data=[{"fk_usuario_id": str(id_usuario)}]),  # garantir_admin
+        SimpleNamespace(data=[{"fk_usuario_id": str(novo_admin)}]),  # alvo ativo em pertencer
+        SimpleNamespace(data=[]),  # ex-admin sem pertencer ativo
+        SimpleNamespace(data=[]),  # criar_pertencer -> select existente
+        SimpleNamespace(
+            data=[{"fk_usuario_id": str(id_usuario), "ativo": True}]
+        ),  # criar_pertencer -> insert
+        SimpleNamespace(data=[casa_atualizada]),  # update casa
     ]
 
-    with pytest.raises(HTTPException) as erro:
-        servico.excluir_casa(id_casa, id_usuario)
+    resultado = servico.transferir_administrador(id_casa, id_usuario, novo_admin)
 
-    assert erro.value.status_code == 409
+    assert resultado["fk_usuario_id"] == str(novo_admin)
+    consulta.update.assert_any_call({"fk_usuario_id": str(novo_admin)})
+
+
+def test_transferir_administrador_para_si_mesmo_ou_inativo_gera_422(
+    servico, consulta, id_casa, id_usuario
+):
+    consulta.execute.return_value = SimpleNamespace(data=[{"fk_usuario_id": str(id_usuario)}])
+
+    with pytest.raises(HTTPException) as mesmo:
+        servico.transferir_administrador(id_casa, id_usuario, id_usuario)
+    assert mesmo.value.status_code == 422
+
+    consulta.execute.side_effect = [
+        SimpleNamespace(data=[{"fk_usuario_id": str(id_usuario)}]),
+        SimpleNamespace(data=[]),
+    ]
+    with pytest.raises(HTTPException) as inativo:
+        servico.transferir_administrador(id_casa, id_usuario, uuid4())
+    assert inativo.value.status_code == 422
 
 
 def test_morador_nao_pode_atualizar_casa(servico, consulta, id_casa, id_usuario):
@@ -478,6 +536,7 @@ def test_listar_moradores_retorna_usuarios_com_score(
             "telefone": None,
             "foto": None,
             "score": 15,
+            "em_ferias": False,
         }
     ]
     consulta.in_.assert_called_once_with("id", [str(id_morador)])

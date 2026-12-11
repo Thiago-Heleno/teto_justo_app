@@ -4,6 +4,7 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 let tokenSalvo;
 let casaSalva;
 let salvarCasa;
+let conviteSalvo = null;
 mock.module("../src/services/token-storage.ts", {
   namedExports: {
     lerToken: async () => tokenSalvo,
@@ -23,6 +24,17 @@ mock.module("../src/services/casa-storage.ts", {
     },
     removerCasaSelecionada: async () => {
       casaSalva = null;
+    },
+  },
+});
+mock.module("../src/services/convite-storage.ts", {
+  namedExports: {
+    lerConvitePendente: async () => conviteSalvo,
+    salvarConvitePendente: async (valor) => {
+      conviteSalvo = valor;
+    },
+    removerConvitePendente: async () => {
+      conviteSalvo = null;
     },
   },
 });
@@ -46,6 +58,8 @@ const {
   trocarCasa,
   limparCasaAposSaida,
   encerrarSessao,
+  definirConvitePendente,
+  limparConvitePendente,
 } = await import("../src/services/sessao-store.ts");
 const { carregarTarefas, carregarPlacar, carregarContextoTarefas } =
   await import("../src/services/tarefas-api.ts");
@@ -744,4 +758,37 @@ test("reabrir a sessão permite restaurar a preferência após consultar as casa
   assert.equal(sessao.getState().restaurarCasa, true);
   assert.equal(sessao.getState().casaAtiva, null);
   assert.equal(sessao.getState().casaPreferidaId, "a");
+});
+
+test("convite pendente persiste após restaurar e fazer login até ser limpo", async () => {
+  conviteSalvo = null;
+  const normalizado = await definirConvitePendente(
+    "https://tetojusto.app/convite?codigo=ab12cd34",
+  );
+  assert.equal(normalizado, "AB12-CD34");
+  assert.equal(conviteSalvo, "AB12-CD34");
+  assert.equal(sessao.getState().convitePendente, "AB12-CD34");
+
+  await restaurarSessao();
+  assert.equal(sessao.getState().convitePendente, "AB12-CD34");
+
+  await salvarSessao("sessao-nova");
+  assert.equal(sessao.getState().convitePendente, "AB12-CD34");
+
+  await limparConvitePendente();
+  assert.equal(conviteSalvo, null);
+  assert.equal(sessao.getState().convitePendente, null);
+});
+
+test("entrarCasa extrai e normaliza código enviado dentro de URL de convite", async () => {
+  const recebida = casa("convidada");
+  globalThis.fetch = async (url, opcoes) => {
+    assert.equal(url, "http://api.test/casas/entrar");
+    assert.deepEqual(JSON.parse(opcoes.body), { convite: "AB12-CD34" });
+    return resposta(recebida);
+  };
+  const resultado = await entrarCasa(
+    "https://tetojusto.app/convite?codigo=ab12-cd34",
+  );
+  assert.deepEqual(resultado, recebida);
 });

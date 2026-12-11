@@ -11,7 +11,7 @@ import {
   type Casa,
   type DetalhesCasa as DadosDetalhesCasa,
 } from "@/services/casas-api";
-import { uriFoto } from "@/utils/foto";
+import { chaveFoto, uriFoto } from "@/utils/foto";
 
 export function DetalhesCasa({
   casaReferencia,
@@ -110,7 +110,7 @@ export function DetalhesCasa({
             <Image
               accessibilityLabel={`Foto da casa ${casa.nome}`}
               contentFit="cover"
-              key={foto}
+              key={chaveFoto(foto)}
               onError={() => setFotoComErro(foto)}
               source={{ uri: foto }}
               style={styles.photo}
@@ -134,7 +134,7 @@ export function DetalhesCasa({
             <Text style={styles.value}>{casa.timezone}</Text>
           </View>
           <View style={styles.field}>
-            <Text style={styles.label}>Proprietário</Text>
+            <Text style={styles.label}>Administrador</Text>
             <Text style={styles.value}>
               {dados.nomeProprietario ?? "Nome indisponível"}
             </Text>

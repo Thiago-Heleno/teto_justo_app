@@ -1,8 +1,11 @@
+from typing import Annotated
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from core.autenticacao import UsuarioAtual
+from fastapi.security import HTTPAuthorizationCredentials
+from core.autenticacao import UsuarioAtual, esquema_bearer
 from core.database import get_supabase
 from schemas.usuario import (
+    AlterarSenhaEntrada,
     RecuperarSenhaEntrada,
     RedefinirSenhaEntrada,
     UsuarioAtualizar,
@@ -92,8 +95,27 @@ def listar_usuarios(
 
 
 @router.get("/eu", response_model=UsuarioResposta)
-def buscar_usuario_atual(usuario_atual: UsuarioAtual):
-    return usuario_atual
+def buscar_usuario_atual(
+    usuario_atual: UsuarioAtual,
+    supabase=Depends(get_supabase),
+):
+    return ServicoUsuario(supabase).buscar_usuario(usuario_atual.id)
+
+
+@router.patch("/eu/senha", status_code=status.HTTP_204_NO_CONTENT)
+def alterar_senha_atual(
+    dados: AlterarSenhaEntrada,
+    usuario_atual: UsuarioAtual,
+    credenciais: Annotated[HTTPAuthorizationCredentials | None, Depends(esquema_bearer)],
+    supabase=Depends(get_supabase),
+):
+    token_atual = credenciais.credentials.strip() if credenciais else None
+    ServicoUsuario(supabase).alterar_senha(
+        usuario_atual.id,
+        dados.senha_atual.get_secret_value(),
+        dados.nova_senha.get_secret_value(),
+        token_atual,
+    )
 
 
 @router.post("/eu/dispositivos", response_model=DispositivoPushResposta)

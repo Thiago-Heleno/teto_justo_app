@@ -24,6 +24,7 @@ import { useStore } from "zustand";
 
 import { BotaoVoltar } from "@/components/botao-voltar";
 import { MotionPressable } from "@/components/motion-pressable";
+import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
 import { Caldera, CompactFont, Spacing } from "@/constants/theme";
 import {
   criarItemCompra,
@@ -391,7 +392,12 @@ export default function ListaComprasScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <ScrollView
+      <ScrollAtualizavel
+        atualizando={Boolean(casaId && !listas && !erroListas)}
+        onAtualizar={() => {
+          setVersaoListas((valor) => valor + 1);
+          setVersaoItens((valor) => valor + 1);
+        }}
         contentContainerStyle={styles.page}
         keyboardShouldPersistTaps="handled"
       >
@@ -689,7 +695,7 @@ export default function ListaComprasScreen() {
             </View>
           </View>
         </View>
-      </ScrollView>
+      </ScrollAtualizavel>
 
       <Modal
         transparent

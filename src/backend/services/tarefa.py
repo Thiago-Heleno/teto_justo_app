@@ -537,14 +537,26 @@ class ServicoTarefa:
                 detail="Nenhum dado para atualização.",
             )
 
+        usuarios_anteriores = None
         if usuarios_foram_informados and dados_tarefa.modo_atribuicao != "aleatorio":
-            autorizacao.garantir_responsaveis_da_casa(
-                tarefa_atual["fk_casa_id"], usuarios_atribuidos
-            )
+            try:
+                autorizacao.garantir_responsaveis_da_casa(
+                    tarefa_atual["fk_casa_id"], usuarios_atribuidos
+                )
+            except HTTPException as erro:
+                if erro.status_code == 422 and "modo férias" in str(erro.detail):
+                    usuarios_anteriores = set(self._buscar_usuarios_atribuidos(id_tarefa))
+                    autorizacao.garantir_responsaveis_da_casa(
+                        tarefa_atual["fk_casa_id"],
+                        usuarios_atribuidos,
+                        permitir_ids_em_ferias=usuarios_anteriores,
+                    )
+                else:
+                    raise
 
-        usuarios_anteriores = (
-            set(self._buscar_usuarios_atribuidos(id_tarefa)) if usuarios_foram_informados else None
-        )
+        if usuarios_anteriores is None and usuarios_foram_informados:
+            usuarios_anteriores = set(self._buscar_usuarios_atribuidos(id_tarefa))
+
         novos_usuarios = {str(usuario) for usuario in (usuarios_atribuidos or [])}
         mudou_responsavel = (
             usuarios_anteriores is not None and usuarios_anteriores != novos_usuarios

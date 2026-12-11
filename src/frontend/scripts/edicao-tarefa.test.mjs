@@ -149,3 +149,39 @@ test("morador não pode atribuir manualmente um responsável fora da casa", () =
   assert.equal(resultado.dados, undefined);
   assert.match(resultado.erros.responsavel, /desta casa/);
 });
+
+test("rejeita atribuição a morador em férias, mas permite editar metadados mantendo responsável já atribuído em férias", () => {
+  const listaFerias = [
+    { id: "morador-1", em_ferias: true },
+    { id: "morador-2", em_ferias: false },
+  ];
+
+  const atribuicaoFerias = prepararAtribuicaoTarefa(
+    "manual",
+    "morador-1",
+    listaFerias,
+  );
+  assert.equal(atribuicaoFerias.dados, undefined);
+  assert.match(atribuicaoFerias.erros.responsavel ?? "", /férias/);
+
+  const sorteioTodosEmFerias = prepararAtribuicaoTarefa("aleatorio", "", [
+    { id: "morador-1", em_ferias: true },
+  ]);
+  assert.equal(sorteioTodosEmFerias.dados, undefined);
+  assert.match(sorteioTodosEmFerias.erros.responsavel ?? "", /férias/);
+
+  const edicaoMantendoResponsavelEmFerias = prepararEdicaoTarefa(
+    { ...formulario, responsavel: "morador-1" },
+    tarefa,
+    listaFerias,
+  );
+  assert.deepEqual(edicaoMantendoResponsavelEmFerias.erros, {});
+  assert.equal(
+    "usuarios_atribuidos" in edicaoMantendoResponsavelEmFerias.dados,
+    false,
+  );
+  assert.equal(
+    edicaoMantendoResponsavelEmFerias.dados.nome,
+    "Lavar e secar a louça",
+  );
+});

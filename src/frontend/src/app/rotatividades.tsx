@@ -2,7 +2,6 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  ScrollView,
   Text,
   View,
   useWindowDimensions,
@@ -13,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BotaoVoltar } from "@/components/botao-voltar";
 import { FormularioRotatividade } from "@/components/formulario-rotatividade";
 import { Acao, ConfirmarAcao, styles } from "@/components/gerenciamento-ui";
+import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
 import { diasSemanaTarefa } from "@/constants/tarefa";
 import {
   mensagemGerenciamento,
@@ -74,7 +74,12 @@ export default function RotatividadesScreen() {
   }
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <ScrollView
+      <ScrollAtualizavel
+        atualizando={Boolean(casa && !regras && !erroLista)}
+        onAtualizar={() => {
+          g.atualizar();
+          setVersao((v) => v + 1);
+        }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.page, compacto && styles.pageSmall]}
       >
@@ -247,7 +252,7 @@ export default function RotatividadesScreen() {
             }}
           />
         </View>
-      </ScrollView>
+      </ScrollAtualizavel>
     </SafeAreaView>
   );
 }

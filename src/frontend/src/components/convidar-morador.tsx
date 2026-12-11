@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -10,16 +11,24 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { Copy, RefreshCw, UserPlus, X } from "lucide-react-native";
+import {
+  Copy,
+  Link2,
+  RefreshCw,
+  Share2,
+  UserPlus,
+  X,
+} from "lucide-react-native";
 
 import { MotionPressable } from "@/components/motion-pressable";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import {
   criarConviteCasa,
   type Casa,
   type ConviteCasa,
 } from "@/services/casas-api";
+import { montarLinkConvite } from "@/utils/convite";
 export function ConvidarMorador({
   casa,
   usuarioId,
@@ -44,12 +53,16 @@ function EmissaoConvite({
   const [convite, setConvite] = useState<ConviteCasa>();
   const [erro, setErro] = useState<string>();
   const [gerando, setGerando] = useState(false);
-  const [copiando, setCopiando] = useState(false);
-  const [copiado, setCopiado] = useState(false);
+  const [copiando, setCopiando] = useState<"link" | "codigo" | null>(null);
+  const [copiado, setCopiado] = useState<"link" | "codigo" | null>(null);
   const [expirado, setExpirado] = useState(false);
   const [semPermissao, setSemPermissao] = useState(false);
   const requisicao = useRef<AbortController | null>(null);
   const emAndamento = useRef(false);
+
+  const linkConvite = convite
+    ? montarLinkConvite(convite.convite, convite.link)
+    : "";
 
   useEffect(() => () => requisicao.current?.abort(), []);
 
@@ -71,8 +84,8 @@ function EmissaoConvite({
     setAberto(true);
     setGerando(true);
     setConvite(undefined);
-    setCopiado(false);
-    setCopiando(false);
+    setCopiado(null);
+    setCopiando(null);
     setExpirado(false);
     setErro(undefined);
     try {
@@ -104,24 +117,24 @@ function EmissaoConvite({
     setErro(undefined);
   }
 
-  async function copiar() {
+  async function copiarTexto(texto: string, tipo: "link" | "codigo") {
     if (!convite || copiando) return;
     if (Date.parse(convite.expira_em) <= Date.now()) {
       setExpirado(true);
       return;
     }
     const signal = requisicao.current?.signal;
-    setCopiando(true);
-    setCopiado(false);
+    setCopiando(tipo);
+    setCopiado(null);
     setErro(undefined);
     try {
       if (Platform.OS === "web") {
-        await navigator.clipboard.writeText(convite.convite);
+        await navigator.clipboard.writeText(texto);
       } else {
-        await Clipboard.setStringAsync(convite.convite);
+        await Clipboard.setStringAsync(texto);
       }
       if (signal?.aborted) return;
-      setCopiado(true);
+      setCopiado(tipo);
     } catch {
       if (!signal?.aborted) {
         setErro(
@@ -129,7 +142,35 @@ function EmissaoConvite({
         );
       }
     } finally {
-      if (!signal?.aborted) setCopiando(false);
+      if (!signal?.aborted) setCopiando(null);
+    }
+  }
+
+  async function compartilhar() {
+    if (!convite || !linkConvite) return;
+    if (Date.parse(convite.expira_em) <= Date.now()) {
+      setExpirado(true);
+      return;
+    }
+    setErro(undefined);
+    const mensagem = `Entre na casa ${casa.nome} no Teto Justo usando o link ${linkConvite} (código: ${convite.convite}).`;
+    try {
+      if (
+        Platform.OS === "web" &&
+        typeof navigator !== "undefined" &&
+        navigator.share
+      ) {
+        await navigator.share({
+          title: `Convite para ${casa.nome} · Teto Justo`,
+          text: mensagem,
+          url: linkConvite,
+        });
+        return;
+      }
+      await Share.share({ message: mensagem, url: linkConvite });
+    } catch {
+      // Cancelamento do diálogo de compartilhamento ou fallback para cópia.
+      await copiarTexto(linkConvite, "link");
     }
   }
 
@@ -153,8 +194,8 @@ function EmissaoConvite({
         Convite para {casa.nome}
       </Text>
       <Text style={styles.description}>
-        Envie o convite para quem vai morar com você. Na outra conta, a pessoa
-        deve escolher “Entrar por convite” na seleção de casas e colar o texto.
+        Envie o link para a pessoa abrir direto no Teto Justo, ou passe apenas o
+        código curto para digitar em “Entrar por convite”.
       </Text>
       {gerando && (
         <ActivityIndicator
@@ -173,32 +214,77 @@ function EmissaoConvite({
               Este convite expirou. Gere um novo para convidar moradores.
             </Text>
           ) : (
-            <TextInput
-              accessibilityLabel="Convite gerado"
-              value={convite.convite}
-              readOnly
-              multiline
-              selectTextOnFocus
-              style={styles.invitation}
-            />
-          )}
-          {!expirado && (
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: copiando, busy: copiando }}
-              disabled={copiando}
-              onPress={() => void copiar()}
-              style={[styles.button, styles.primaryButton]}
-            >
-              <Copy color={Caldera.obsidian} size={18} />
-              <Text style={styles.buttonText}>
-                {copiando ? "Copiando…" : "Copiar convite"}
-              </Text>
-            </MotionPressable>
+            <View style={styles.blocks}>
+              <View style={styles.block}>
+                <Text style={styles.blockLabel}>Link de convite</Text>
+                <TextInput
+                  accessibilityLabel="Link de convite gerado"
+                  value={linkConvite}
+                  readOnly
+                  selectTextOnFocus
+                  style={styles.linkInput}
+                />
+                <View style={styles.actions}>
+                  <MotionPressable
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      disabled: Boolean(copiando),
+                      busy: copiando === "link",
+                    }}
+                    disabled={Boolean(copiando)}
+                    onPress={() => void copiarTexto(linkConvite, "link")}
+                    style={[styles.button, styles.primaryButton]}
+                  >
+                    <Link2 color={Caldera.obsidian} size={18} />
+                    <Text style={styles.buttonText}>
+                      {copiando === "link" ? "Copiando…" : "Copiar link"}
+                    </Text>
+                  </MotionPressable>
+                  <MotionPressable
+                    accessibilityRole="button"
+                    onPress={() => void compartilhar()}
+                    style={styles.button}
+                  >
+                    <Share2 color={Caldera.obsidian} size={18} />
+                    <Text style={styles.buttonText}>Compartilhar</Text>
+                  </MotionPressable>
+                </View>
+              </View>
+
+              <View style={styles.block}>
+                <Text style={styles.blockLabel}>Código curto</Text>
+                <View style={styles.codeRow}>
+                  <TextInput
+                    accessibilityLabel="Código curto do convite"
+                    value={convite.convite}
+                    readOnly
+                    selectTextOnFocus
+                    style={styles.shortCodeInput}
+                  />
+                  <MotionPressable
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      disabled: Boolean(copiando),
+                      busy: copiando === "codigo",
+                    }}
+                    disabled={Boolean(copiando)}
+                    onPress={() => void copiarTexto(convite.convite, "codigo")}
+                    style={styles.button}
+                  >
+                    <Copy color={Caldera.obsidian} size={18} />
+                    <Text style={styles.buttonText}>
+                      {copiando === "codigo" ? "Copiando…" : "Copiar código"}
+                    </Text>
+                  </MotionPressable>
+                </View>
+              </View>
+            </View>
           )}
           {copiado && !expirado && (
             <Text accessibilityLiveRegion="polite" style={styles.description}>
-              Convite copiado. Agora envie para o novo morador.
+              {copiado === "link"
+                ? "Link copiado. Agora envie para o novo morador."
+                : "Código copiado. Agora envie para o novo morador."}
             </Text>
           )}
         </>
@@ -250,20 +336,46 @@ const styles = StyleSheet.create({
   },
   description: {
     color: Caldera.obsidian,
+    fontFamily: BodyFont.medium,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "500",
   },
-  invitation: {
+  blocks: { gap: Spacing.three },
+  block: { gap: Spacing.two },
+  blockLabel: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 14,
+  },
+  linkInput: {
     color: Caldera.obsidian,
     backgroundColor: Caldera.limestone,
     borderColor: Caldera.obsidian,
     borderWidth: 1,
-    borderRadius: 24,
-    padding: Spacing.three,
+    borderRadius: 16,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 12,
+    fontFamily: BodyFont.regular,
     fontSize: 14,
-    minHeight: 120,
-    textAlignVertical: "top",
+  },
+  codeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  shortCodeInput: {
+    color: Caldera.obsidian,
+    backgroundColor: Caldera.limestone,
+    borderColor: Caldera.obsidian,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 10,
+    fontFamily: CompactFont,
+    fontSize: 24,
+    letterSpacing: 1.5,
+    minWidth: 160,
   },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.three },
   button: {
@@ -280,8 +392,8 @@ const styles = StyleSheet.create({
   primaryButton: { backgroundColor: Caldera.ember, borderColor: Caldera.ember },
   buttonText: {
     color: Caldera.obsidian,
+    fontFamily: BodyFont.medium,
     fontSize: 16,
-    fontWeight: "500",
     flexShrink: 1,
   },
   error: { color: "#a32316", lineHeight: 22 },

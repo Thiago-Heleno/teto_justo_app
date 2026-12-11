@@ -8,6 +8,13 @@ mock.module("../src/services/casa-storage.ts", {
     removerCasaSelecionada: async () => {},
   },
 });
+mock.module("../src/services/convite-storage.ts", {
+  namedExports: {
+    lerConvitePendente: async () => null,
+    salvarConvitePendente: async () => {},
+    removerConvitePendente: async () => {},
+  },
+});
 
 mock.module("../src/services/token-storage.ts", {
   namedExports: {

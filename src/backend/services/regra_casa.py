@@ -93,7 +93,7 @@ class ServicoRegraCasa:
         if not regra["ativa"]:
             raise HTTPException(status_code=422, detail="A regra está pausada.")
         elegiveis = self.autorizacao.listar_responsaveis_elegiveis(
-            dados.fk_casa_id, id_administrador
+            dados.fk_casa_id, id_administrador, excluir_ferias=False
         )
         if str(dados.fk_usuario_multado_id) not in elegiveis:
             raise HTTPException(status_code=422, detail="O usuário não mora nesta casa.")

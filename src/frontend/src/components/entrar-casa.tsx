@@ -3,17 +3,20 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { ArrowLeft, DoorOpen, Ticket } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Caldera, CompactFont } from "@/constants/theme";
+import { BotaoVoltar } from "@/components/botao-voltar";
+import { styles as ui } from "@/components/gerenciamento-ui";
+import { MotionPressable } from "@/components/motion-pressable";
+import { BodyFont, Caldera, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import { entrarCasa, type Casa } from "@/services/casas-api";
 
@@ -24,6 +27,8 @@ export function EntrarCasa({
   onVoltar: () => void;
   onEntrada: (casa: Casa, signal?: AbortSignal) => Promise<void>;
 }) {
+  const { width } = useWindowDimensions();
+  const compacto = width < 720;
   const [convite, setConvite] = useState("");
   const [erroConvite, setErroConvite] = useState<string>();
   const [erro, setErro] = useState<string>();
@@ -44,7 +49,7 @@ export function EntrarCasa({
     setErro(undefined);
     setErroConvite(undefined);
     if (!casaConfirmada && !convite.trim()) {
-      setErroConvite("Cole o convite que você recebeu do administrador.");
+      setErroConvite("Informe o código ou o link de convite recebido.");
       conviteInput.current?.focus();
       return;
     }
@@ -106,113 +111,133 @@ export function EntrarCasa({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={ui.safe} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView
-        style={styles.safeArea}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.page}
+          contentContainerStyle={[ui.page, compacto && ui.pageSmall]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.content}>
-            <Text style={styles.brand}>TETO JUSTO</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              {casaConfirmada ? "CONVITE ACEITO" : "ENTRE NA CASA"}
-            </Text>
-            <Text style={styles.description}>
-              {casaConfirmada
-                ? `Você já faz parte de ${casaConfirmada.nome}. Abra a casa para continuar.`
-                : "Cole o convite enviado pelo administrador da casa para participar das tarefas e acompanhar a pontuação."}
-            </Text>
+          <View style={ui.content}>
+            {!enviando && <BotaoVoltar onPress={onVoltar} />}
 
-            {!casaConfirmada && (
-              <View style={styles.field}>
-                <Text style={styles.label}>Convite da casa</Text>
-                <TextInput
-                  ref={conviteInput}
-                  accessibilityLabel="Convite da casa"
-                  aria-invalid={Boolean(erroConvite)}
-                  aria-describedby={
-                    erroConvite ? "erro-convite-casa" : undefined
-                  }
-                  placeholder="Cole seu convite aqui"
-                  placeholderTextColor="#666"
-                  value={convite}
-                  onChangeText={(valor) => {
-                    setConvite(valor);
-                    setErroConvite(undefined);
-                    setErro(undefined);
-                  }}
-                  editable={!enviando}
-                  multiline
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  spellCheck={false}
-                  autoComplete="off"
-                  textAlignVertical="top"
-                  style={[styles.input, erroConvite && styles.inputError]}
-                />
-                {erroConvite && (
-                  <Text
-                    nativeID="erro-convite-casa"
-                    accessibilityRole="alert"
-                    style={styles.error}
-                  >
-                    {erroConvite}
-                  </Text>
-                )}
-                <Text style={styles.help}>
-                  O convite vale por 24 horas. Se estiver vencido, peça um novo
-                  ao administrador.
-                </Text>
-              </View>
-            )}
-
-            {erro && (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {erro}
+            <View style={[ui.card, compacto && ui.cardSmall, styles.card]}>
+              <Text style={ui.eyebrow}>TETO JUSTO</Text>
+              <Text
+                accessibilityRole="header"
+                style={[ui.title, compacto && ui.titleSmall]}
+              >
+                {casaConfirmada ? "CONVITE ACEITO" : "ENTRE NA CASA"}
               </Text>
-            )}
+              <Text style={ui.text}>
+                {casaConfirmada
+                  ? `Você já faz parte de ${casaConfirmada.nome}. Abra a casa para continuar.`
+                  : "Digite o código curto ou cole o link de convite enviado pelo administrador da casa."}
+              </Text>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                casaConfirmada ? "Abrir casa" : "Entrar na casa"
-              }
-              accessibilityState={{ disabled: enviando, busy: enviando }}
-              disabled={enviando}
-              onPress={() => void enviar()}
-              style={[styles.primaryButton, enviando && styles.dimmed]}
-            >
-              {enviando ? (
-                <ActivityIndicator
-                  color={Caldera.obsidian}
-                  accessibilityLabel="Confirmando sua entrada"
-                />
-              ) : (
-                <>
-                  {casaConfirmada ? (
-                    <DoorOpen color={Caldera.obsidian} size={18} />
-                  ) : (
-                    <Ticket color={Caldera.obsidian} size={18} />
+              {!casaConfirmada && (
+                <View style={styles.field}>
+                  <Text style={ui.label}>Código ou link do convite</Text>
+                  <TextInput
+                    ref={conviteInput}
+                    accessibilityLabel="Convite da casa"
+                    aria-invalid={Boolean(erroConvite)}
+                    aria-describedby={
+                      erroConvite ? "erro-convite-casa" : undefined
+                    }
+                    placeholder="Ex.: K7M9-P2X4 ou link do convite"
+                    placeholderTextColor="#666"
+                    value={convite}
+                    onChangeText={(valor) => {
+                      setConvite(valor);
+                      setErroConvite(undefined);
+                      setErro(undefined);
+                    }}
+                    editable={!enviando}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    spellCheck={false}
+                    autoComplete="off"
+                    returnKeyType="go"
+                    onSubmitEditing={() => void enviar()}
+                    style={[
+                      ui.input,
+                      styles.codeInput,
+                      erroConvite && styles.inputError,
+                    ]}
+                  />
+                  {erroConvite && (
+                    <Text
+                      nativeID="erro-convite-casa"
+                      accessibilityRole="alert"
+                      style={ui.error}
+                    >
+                      {erroConvite}
+                    </Text>
                   )}
-                  <Text style={styles.buttonText}>
-                    {casaConfirmada ? "Abrir casa" : "Entrar na casa"}
+                  <Text style={styles.help}>
+                    O convite vale por 24 horas. Se estiver vencido, peça um
+                    novo ao administrador.
                   </Text>
-                </>
+                </View>
               )}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: enviando }}
-              disabled={enviando}
-              onPress={onVoltar}
-              style={[styles.secondaryButton, enviando && styles.dimmed]}
-            >
-              <ArrowLeft color={Caldera.obsidian} size={18} />
-              <Text style={styles.buttonText}>Voltar às casas</Text>
-            </Pressable>
+
+              {erro && (
+                <Text accessibilityRole="alert" style={ui.error}>
+                  {erro}
+                </Text>
+              )}
+
+              <View style={ui.row}>
+                <MotionPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    casaConfirmada ? "Abrir casa" : "Entrar na casa"
+                  }
+                  accessibilityState={{ disabled: enviando, busy: enviando }}
+                  disabled={enviando}
+                  onPress={() => void enviar()}
+                  style={[
+                    ui.button,
+                    ui.primaryButton,
+                    enviando && styles.dimmed,
+                  ]}
+                >
+                  {enviando ? (
+                    <>
+                      <ActivityIndicator
+                        color={Caldera.obsidian}
+                        accessibilityLabel="Confirmando sua entrada"
+                      />
+                      <Text style={ui.buttonText}>Entrando…</Text>
+                    </>
+                  ) : (
+                    <>
+                      {casaConfirmada ? (
+                        <DoorOpen color={Caldera.obsidian} size={18} />
+                      ) : (
+                        <Ticket color={Caldera.obsidian} size={18} />
+                      )}
+                      <Text style={ui.buttonText}>
+                        {casaConfirmada ? "Abrir casa" : "Entrar na casa"}
+                      </Text>
+                    </>
+                  )}
+                </MotionPressable>
+                <MotionPressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: enviando }}
+                  disabled={enviando}
+                  onPress={onVoltar}
+                  style={[ui.button, enviando && styles.dimmed]}
+                >
+                  <ArrowLeft color={Caldera.obsidian} size={18} />
+                  <Text style={ui.buttonText}>Voltar às casas</Text>
+                </MotionPressable>
+              </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -221,52 +246,18 @@ export function EntrarCasa({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
-  page: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  content: { width: "100%", maxWidth: 560, alignSelf: "center", gap: 20 },
-  brand: { color: Caldera.ember, fontWeight: "800", letterSpacing: 2 },
-  title: {
-    fontFamily: CompactFont,
-    fontSize: 42,
-    fontWeight: "800",
-    color: Caldera.obsidian,
-  },
-  description: { color: "#555", fontSize: 16, lineHeight: 24 },
-  field: { gap: 8 },
-  label: { color: Caldera.obsidian, fontWeight: "600", fontSize: 16 },
-  input: {
-    backgroundColor: Caldera.chalk,
-    color: Caldera.obsidian,
-    borderWidth: 1,
-    borderColor: Caldera.pumice,
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    minHeight: 132,
-    maxHeight: 220,
+  flex: { flex: 1 },
+  card: { maxWidth: 640, width: "100%", alignSelf: "center" },
+  field: { gap: Spacing.two },
+  codeInput: {
+    fontFamily: BodyFont.medium,
   },
   inputError: { borderColor: "#a32316" },
-  error: { color: "#a32316", lineHeight: 22 },
-  help: { color: "#555", fontSize: 14, lineHeight: 21 },
-  primaryButton: {
-    backgroundColor: Caldera.ember,
-    borderRadius: 24,
-    padding: 18,
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
+  help: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.regular,
+    fontSize: 14,
+    lineHeight: 21,
   },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: Caldera.obsidian,
-    borderRadius: 24,
-    padding: 16,
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-  },
-  buttonText: { color: Caldera.obsidian, fontWeight: "700", fontSize: 16 },
   dimmed: { opacity: 0.6 },
 });

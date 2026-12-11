@@ -4,17 +4,18 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { ArrowLeft, KeyRound, RotateCw } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Caldera } from "@/constants/theme";
+import { MotionPressable } from "@/components/motion-pressable";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import {
   redefinirSenha,
@@ -42,6 +43,8 @@ export function RedefinirSenhaScreen({
   onRedefinida: (email: string) => void;
   onVoltar: (email: string) => void;
 }) {
+  const { width } = useWindowDimensions();
+  const compacto = width < 600;
   const [codigo, setCodigo] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
@@ -147,114 +150,120 @@ export function RedefinirSenhaScreen({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView
-        style={styles.safeArea}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.page}
+          contentContainerStyle={[styles.page, compacto && styles.pageSmall]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
+          <View style={[styles.card, compacto && styles.cardSmall]}>
             <Text style={styles.brand}>TETO JUSTO</Text>
             <Text accessibilityRole="header" style={styles.title}>
-              Crie uma nova senha.
+              CRIE UMA NOVA SENHA.
             </Text>
             <Text style={styles.subtitle}>
               Se {email} estiver cadastrado, enviamos um código de{" "}
               {TAMANHO_CODIGO} dígitos para ele. O código vale por 10 minutos.
             </Text>
 
-            <Text style={styles.label}>Código</Text>
-            <TextInput
-              accessibilityLabel="Código de verificação"
-              style={[
-                styles.input,
-                styles.codeInput,
-                erroCodigo && styles.inputError,
-              ]}
-              placeholder="00000"
-              placeholderTextColor="#999"
-              value={codigo}
-              onChangeText={(valor) => {
-                setCodigo(somenteDigitosDoCodigo(valor));
-                setErroCodigo(undefined);
-                setErro(undefined);
-              }}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-              maxLength={TAMANHO_CODIGO}
-              editable={!ocupadoTela}
-              returnKeyType="next"
-              onSubmitEditing={() => senhaInput.current?.focus()}
-            />
-            {erroCodigo && (
-              <Text accessibilityRole="alert" style={styles.fieldError}>
-                {erroCodigo}
-              </Text>
-            )}
+            <View style={styles.field}>
+              <Text style={styles.label}>Código</Text>
+              <TextInput
+                accessibilityLabel="Código de verificação"
+                style={[
+                  styles.input,
+                  styles.codeInput,
+                  erroCodigo && styles.inputError,
+                ]}
+                placeholder="00000"
+                placeholderTextColor="#777"
+                value={codigo}
+                onChangeText={(valor) => {
+                  setCodigo(somenteDigitosDoCodigo(valor));
+                  setErroCodigo(undefined);
+                  setErro(undefined);
+                }}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                maxLength={TAMANHO_CODIGO}
+                editable={!ocupadoTela}
+                returnKeyType="next"
+                onSubmitEditing={() => senhaInput.current?.focus()}
+              />
+              {erroCodigo && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {erroCodigo}
+                </Text>
+              )}
+            </View>
 
-            <Text style={styles.label}>Nova senha</Text>
-            <TextInput
-              ref={senhaInput}
-              accessibilityLabel="Nova senha"
-              style={[styles.input, errosCampos.senha && styles.inputError]}
-              placeholder="Crie uma senha"
-              placeholderTextColor="#666"
-              value={senha}
-              onChangeText={(valor) => {
-                setSenha(valor);
-                setErrosCampos((atuais) => ({ ...atuais, senha: undefined }));
-                setErro(undefined);
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="new-password"
-              secureTextEntry
-              editable={!ocupadoTela}
-              returnKeyType="next"
-              onSubmitEditing={() => confirmacaoInput.current?.focus()}
-            />
-            {errosCampos.senha && (
-              <Text accessibilityRole="alert" style={styles.fieldError}>
-                {errosCampos.senha}
-              </Text>
-            )}
+            <View style={styles.field}>
+              <Text style={styles.label}>Nova senha</Text>
+              <TextInput
+                ref={senhaInput}
+                accessibilityLabel="Nova senha"
+                style={[styles.input, errosCampos.senha && styles.inputError]}
+                placeholder="Crie uma senha"
+                placeholderTextColor="#666"
+                value={senha}
+                onChangeText={(valor) => {
+                  setSenha(valor);
+                  setErrosCampos((atuais) => ({ ...atuais, senha: undefined }));
+                  setErro(undefined);
+                }}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                secureTextEntry
+                editable={!ocupadoTela}
+                returnKeyType="next"
+                onSubmitEditing={() => confirmacaoInput.current?.focus()}
+              />
+              {errosCampos.senha && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {errosCampos.senha}
+                </Text>
+              )}
+            </View>
 
-            <Text style={styles.label}>Confirme a nova senha</Text>
-            <TextInput
-              ref={confirmacaoInput}
-              accessibilityLabel="Confirme a nova senha"
-              style={[
-                styles.input,
-                errosCampos.confirmacao && styles.inputError,
-              ]}
-              placeholder="Repita a senha"
-              placeholderTextColor="#666"
-              value={confirmacao}
-              onChangeText={(valor) => {
-                setConfirmacao(valor);
-                setErrosCampos((atuais) => ({
-                  ...atuais,
-                  confirmacao: undefined,
-                }));
-                setErro(undefined);
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="new-password"
-              secureTextEntry
-              editable={!ocupadoTela}
-              returnKeyType="go"
-              onSubmitEditing={() => void redefinir()}
-            />
-            {errosCampos.confirmacao && (
-              <Text accessibilityRole="alert" style={styles.fieldError}>
-                {errosCampos.confirmacao}
-              </Text>
-            )}
+            <View style={styles.field}>
+              <Text style={styles.label}>Confirme a nova senha</Text>
+              <TextInput
+                ref={confirmacaoInput}
+                accessibilityLabel="Confirme a nova senha"
+                style={[
+                  styles.input,
+                  errosCampos.confirmacao && styles.inputError,
+                ]}
+                placeholder="Repita a senha"
+                placeholderTextColor="#666"
+                value={confirmacao}
+                onChangeText={(valor) => {
+                  setConfirmacao(valor);
+                  setErrosCampos((atuais) => ({
+                    ...atuais,
+                    confirmacao: undefined,
+                  }));
+                  setErro(undefined);
+                }}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                secureTextEntry
+                editable={!ocupadoTela}
+                returnKeyType="go"
+                onSubmitEditing={() => void redefinir()}
+              />
+              {errosCampos.confirmacao && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {errosCampos.confirmacao}
+                </Text>
+              )}
+            </View>
 
             {erro && (
               <Text accessibilityRole="alert" style={styles.error}>
@@ -267,24 +276,27 @@ export function RedefinirSenhaScreen({
               </Text>
             )}
 
-            <Pressable
+            <MotionPressable
               accessibilityLabel="Redefinir senha"
               accessibilityRole="button"
               accessibilityState={{ disabled: ocupadoTela, busy: enviando }}
               disabled={ocupadoTela}
               onPress={() => void redefinir()}
-              style={[styles.button, ocupadoTela && styles.disabled]}
+              style={[styles.primaryButton, ocupadoTela && styles.disabled]}
             >
               {enviando ? (
-                <ActivityIndicator color={Caldera.chalk} />
+                <>
+                  <ActivityIndicator color={Caldera.obsidian} />
+                  <Text style={styles.buttonText}>Redefinindo…</Text>
+                </>
               ) : (
                 <>
-                  <KeyRound color={Caldera.chalk} size={18} />
+                  <KeyRound color={Caldera.obsidian} size={18} />
                   <Text style={styles.buttonText}>Redefinir senha</Text>
                 </>
               )}
-            </Pressable>
-            <Pressable
+            </MotionPressable>
+            <MotionPressable
               accessibilityLabel="Reenviar código"
               accessibilityRole="button"
               accessibilityState={{
@@ -294,30 +306,30 @@ export function RedefinirSenhaScreen({
               disabled={ocupadoTela || espera > 0}
               onPress={() => void reenviar()}
               style={[
-                styles.linkButton,
+                styles.secondaryButton,
                 (ocupadoTela || espera > 0) && styles.disabled,
               ]}
             >
               <RotateCw color={Caldera.obsidian} size={18} />
-              <Text style={styles.linkText}>
+              <Text style={styles.buttonText}>
                 {reenviando
-                  ? "Enviando..."
+                  ? "Enviando…"
                   : espera > 0
                     ? `Reenviar código em ${espera} s`
                     : "Reenviar código"}
               </Text>
-            </Pressable>
-            <Pressable
+            </MotionPressable>
+            <MotionPressable
               accessibilityLabel="Voltar ao login"
               accessibilityRole="button"
               accessibilityState={{ disabled: ocupadoTela }}
               disabled={ocupadoTela}
               onPress={() => onVoltar(email)}
-              style={styles.linkButton}
+              style={styles.secondaryButton}
             >
               <ArrowLeft color={Caldera.obsidian} size={18} />
-              <Text style={styles.linkText}>Voltar ao login</Text>
-            </Pressable>
+              <Text style={styles.buttonText}>Voltar ao login</Text>
+            </MotionPressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -326,63 +338,98 @@ export function RedefinirSenhaScreen({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
-  page: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  card: { width: "100%", maxWidth: 440, alignSelf: "center" },
+  safeArea: { flex: 1, backgroundColor: Caldera.pumice },
+  flex: { flex: 1 },
+  page: { flexGrow: 1, justifyContent: "center", padding: Spacing.four },
+  pageSmall: { padding: Spacing.three },
+  card: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    backgroundColor: Caldera.limestone,
+    borderRadius: 32,
+    padding: Spacing.five,
+    gap: Spacing.three,
+  },
+  cardSmall: { borderRadius: 24, padding: Spacing.three },
   brand: {
     color: Caldera.ember,
-    fontWeight: "800",
-    letterSpacing: 2,
-    marginBottom: 24,
+    fontFamily: BodyFont.bold,
+    fontSize: 14,
+    letterSpacing: 1.5,
   },
-  title: { fontSize: 36, fontWeight: "800", color: Caldera.obsidian },
+  title: {
+    fontFamily: CompactFont,
+    fontSize: 44,
+    lineHeight: 46,
+    color: Caldera.obsidian,
+  },
   subtitle: {
+    fontFamily: BodyFont.regular,
     fontSize: 16,
     lineHeight: 24,
-    color: "#555",
-    marginTop: 12,
-    marginBottom: 32,
+    color: Caldera.obsidian,
   },
-  label: { color: Caldera.obsidian, fontWeight: "600", marginBottom: 8 },
+  field: { gap: Spacing.two },
+  label: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
   input: {
-    backgroundColor: Caldera.chalk,
+    backgroundColor: Caldera.pumice,
     color: Caldera.obsidian,
     borderWidth: 1,
-    borderColor: Caldera.pumice,
-    borderRadius: 12,
-    padding: 16,
+    borderColor: Caldera.obsidian,
+    borderRadius: 16,
+    padding: 14,
+    fontFamily: BodyFont.regular,
     fontSize: 16,
-    marginBottom: 8,
   },
   codeInput: {
+    fontFamily: BodyFont.bold,
     fontSize: 32,
-    fontWeight: "800",
     letterSpacing: 12,
     textAlign: "center",
   },
   inputError: { borderColor: "#a32316" },
-  fieldError: { color: "#a32316", marginBottom: 12 },
-  error: { color: "#a32316", marginBottom: 12, lineHeight: 22 },
-  success: { color: "#176b39", marginBottom: 12, lineHeight: 22 },
-  button: {
+  error: {
+    color: "#a32316",
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
+  },
+  success: {
+    color: "#176b39",
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
+  },
+  primaryButton: {
     backgroundColor: Caldera.ember,
-    padding: 18,
-    borderRadius: 12,
+    borderColor: Caldera.ember,
+    borderWidth: 1.5,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 14,
+    borderRadius: 800,
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    marginTop: 12,
+    gap: Spacing.two,
   },
-  buttonText: { color: Caldera.chalk, fontWeight: "700", fontSize: 16 },
-  linkButton: {
+  secondaryButton: {
+    borderWidth: 1.5,
+    borderColor: Caldera.obsidian,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 12,
+    borderRadius: 800,
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    padding: 16,
-    marginTop: 8,
+    gap: Spacing.two,
   },
-  linkText: { color: Caldera.obsidian, fontWeight: "600" },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
   disabled: { opacity: 0.6 },
 });

@@ -4,17 +4,18 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { MailCheck, Pencil, RotateCw } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Caldera } from "@/constants/theme";
+import { MotionPressable } from "@/components/motion-pressable";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import {
   cadastrar,
@@ -62,6 +63,8 @@ export function VerificacaoEmailScreen({
   onVerificado: (email: string) => void;
   onVoltar: (email: string) => void;
 }) {
+  const { width } = useWindowDimensions();
+  const compacto = width < 600;
   const [codigo, setCodigo] = useState("");
   const [token, setToken] = useState(tokenInicial);
   const [erro, setErro] = useState<string>();
@@ -128,44 +131,46 @@ export function VerificacaoEmailScreen({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView
-        style={styles.safeArea}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.page}
+          contentContainerStyle={[styles.page, compacto && styles.pageSmall]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
+          <View style={[styles.card, compacto && styles.cardSmall]}>
             <Text style={styles.brand}>TETO JUSTO</Text>
             <Text accessibilityRole="header" style={styles.title}>
-              Confirme seu e-mail.
+              CONFIRME SEU E-MAIL.
             </Text>
             <Text style={styles.subtitle}>
               Enviamos um código de {TAMANHO_CODIGO} dígitos para {dados.email}.
               Ele vale por 10 minutos.
             </Text>
 
-            <Text style={styles.label}>Código de verificação</Text>
-            <TextInput
-              accessibilityLabel="Código de verificação"
-              style={[styles.input, erro && styles.inputError]}
-              placeholder="00000"
-              placeholderTextColor="#999"
-              value={codigo}
-              onChangeText={(valor) => {
-                setCodigo(somenteDigitosDoCodigo(valor));
-                setErro(undefined);
-              }}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-              maxLength={TAMANHO_CODIGO}
-              editable={!ocupadoTela}
-              returnKeyType="go"
-              onSubmitEditing={() => void verificar()}
-            />
+            <View style={styles.field}>
+              <Text style={styles.label}>Código de verificação</Text>
+              <TextInput
+                accessibilityLabel="Código de verificação"
+                style={[styles.input, erro && styles.inputError]}
+                placeholder="00000"
+                placeholderTextColor="#777"
+                value={codigo}
+                onChangeText={(valor) => {
+                  setCodigo(somenteDigitosDoCodigo(valor));
+                  setErro(undefined);
+                }}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                maxLength={TAMANHO_CODIGO}
+                editable={!ocupadoTela}
+                returnKeyType="go"
+                onSubmitEditing={() => void verificar()}
+              />
+            </View>
             {erro && (
               <Text accessibilityRole="alert" style={styles.error}>
                 {erro}
@@ -177,24 +182,27 @@ export function VerificacaoEmailScreen({
               </Text>
             )}
 
-            <Pressable
+            <MotionPressable
               accessibilityLabel="Verificar e criar conta"
               accessibilityRole="button"
               accessibilityState={{ disabled: ocupadoTela, busy: enviando }}
               disabled={ocupadoTela}
               onPress={() => void verificar()}
-              style={[styles.button, ocupadoTela && styles.disabled]}
+              style={[styles.primaryButton, ocupadoTela && styles.disabled]}
             >
               {enviando ? (
-                <ActivityIndicator color={Caldera.chalk} />
+                <>
+                  <ActivityIndicator color={Caldera.obsidian} />
+                  <Text style={styles.buttonText}>Verificando…</Text>
+                </>
               ) : (
                 <>
-                  <MailCheck color={Caldera.chalk} size={18} />
+                  <MailCheck color={Caldera.obsidian} size={18} />
                   <Text style={styles.buttonText}>Verificar e criar conta</Text>
                 </>
               )}
-            </Pressable>
-            <Pressable
+            </MotionPressable>
+            <MotionPressable
               accessibilityLabel="Reenviar código"
               accessibilityRole="button"
               accessibilityState={{
@@ -204,30 +212,30 @@ export function VerificacaoEmailScreen({
               disabled={ocupadoTela || espera > 0}
               onPress={() => void reenviar()}
               style={[
-                styles.linkButton,
+                styles.secondaryButton,
                 (ocupadoTela || espera > 0) && styles.disabled,
               ]}
             >
               <RotateCw color={Caldera.obsidian} size={18} />
-              <Text style={styles.linkText}>
+              <Text style={styles.buttonText}>
                 {reenviando
-                  ? "Enviando..."
+                  ? "Enviando…"
                   : espera > 0
                     ? `Reenviar código em ${espera} s`
                     : "Reenviar código"}
               </Text>
-            </Pressable>
-            <Pressable
+            </MotionPressable>
+            <MotionPressable
               accessibilityLabel="Voltar ao cadastro"
               accessibilityRole="button"
               accessibilityState={{ disabled: ocupadoTela }}
               disabled={ocupadoTela}
               onPress={() => onVoltar(dados.email)}
-              style={styles.linkButton}
+              style={styles.secondaryButton}
             >
               <Pencil color={Caldera.obsidian} size={18} />
-              <Text style={styles.linkText}>Corrigir meus dados</Text>
-            </Pressable>
+              <Text style={styles.buttonText}>Corrigir meus dados</Text>
+            </MotionPressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -236,59 +244,94 @@ export function VerificacaoEmailScreen({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
-  page: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  card: { width: "100%", maxWidth: 440, alignSelf: "center" },
+  safeArea: { flex: 1, backgroundColor: Caldera.pumice },
+  flex: { flex: 1 },
+  page: { flexGrow: 1, justifyContent: "center", padding: Spacing.four },
+  pageSmall: { padding: Spacing.three },
+  card: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    backgroundColor: Caldera.limestone,
+    borderRadius: 32,
+    padding: Spacing.five,
+    gap: Spacing.three,
+  },
+  cardSmall: { borderRadius: 24, padding: Spacing.three },
   brand: {
     color: Caldera.ember,
-    fontWeight: "800",
-    letterSpacing: 2,
-    marginBottom: 24,
+    fontFamily: BodyFont.bold,
+    fontSize: 14,
+    letterSpacing: 1.5,
   },
-  title: { fontSize: 36, fontWeight: "800", color: Caldera.obsidian },
+  title: {
+    fontFamily: CompactFont,
+    fontSize: 44,
+    lineHeight: 46,
+    color: Caldera.obsidian,
+  },
   subtitle: {
+    fontFamily: BodyFont.regular,
     fontSize: 16,
     lineHeight: 24,
-    color: "#555",
-    marginTop: 12,
-    marginBottom: 32,
+    color: Caldera.obsidian,
   },
-  label: { color: Caldera.obsidian, fontWeight: "600", marginBottom: 8 },
+  field: { gap: Spacing.two },
+  label: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
   input: {
-    backgroundColor: Caldera.chalk,
+    backgroundColor: Caldera.pumice,
     color: Caldera.obsidian,
     borderWidth: 1,
-    borderColor: Caldera.pumice,
-    borderRadius: 12,
+    borderColor: Caldera.obsidian,
+    borderRadius: 16,
     padding: 16,
+    fontFamily: BodyFont.bold,
     fontSize: 32,
-    fontWeight: "800",
     letterSpacing: 12,
     textAlign: "center",
-    marginBottom: 12,
   },
   inputError: { borderColor: "#a32316" },
-  error: { color: "#a32316", marginBottom: 12, lineHeight: 22 },
-  success: { color: "#176b39", marginBottom: 12, lineHeight: 22 },
-  button: {
+  error: {
+    color: "#a32316",
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
+  },
+  success: {
+    color: "#176b39",
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
+  },
+  primaryButton: {
     backgroundColor: Caldera.ember,
-    padding: 18,
-    borderRadius: 12,
+    borderColor: Caldera.ember,
+    borderWidth: 1.5,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 14,
+    borderRadius: 800,
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    marginTop: 12,
+    gap: Spacing.two,
   },
-  buttonText: { color: Caldera.chalk, fontWeight: "700", fontSize: 16 },
-  linkButton: {
+  secondaryButton: {
+    borderWidth: 1.5,
+    borderColor: Caldera.obsidian,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 12,
+    borderRadius: 800,
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    padding: 16,
-    marginTop: 8,
+    gap: Spacing.two,
   },
-  linkText: { color: Caldera.obsidian, fontWeight: "600" },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
   disabled: { opacity: 0.6 },
 });

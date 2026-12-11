@@ -12,6 +12,7 @@ from schemas.casa import (
     CasaCriar,
     CasaPlacarResposta,
     CasaResposta,
+    CasaTransferirAdmin,
     EntrarCasaPedido,
     ErroCasaResposta,
     MoradorResposta,
@@ -79,7 +80,7 @@ def entrar_casa(
     usuario_atual: UsuarioAtual,
     supabase=Depends(get_supabase),
 ):
-    id_casa, id_emissor = ServicoConviteCasa().verificar(dados.convite)
+    id_casa, id_emissor = ServicoConviteCasa(supabase).verificar(dados.convite)
     return ServicoCasa(supabase).entrar_casa(id_casa, id_emissor, usuario_atual.id)
 
 
@@ -109,6 +110,22 @@ def atualizar_casa(
     return servico.atualizar_casa(id_casa, dados, usuario_atual.id)
 
 
+@router.patch(
+    "/{id_casa}/administrador",
+    response_model=CasaResposta,
+    responses={400: ERRO_400, 403: ERRO_403, 404: ERRO_404},
+)
+def transferir_administrador(
+    id_casa: UUID,
+    dados: CasaTransferirAdmin,
+    usuario_atual: UsuarioAtual,
+    supabase=Depends(get_supabase),
+):
+    return ServicoCasa(supabase).transferir_administrador(
+        id_casa, usuario_atual.id, dados.novo_administrador_id
+    )
+
+
 @router.delete(
     "/{id_casa}",
     response_model=bool,
@@ -134,7 +151,7 @@ def criar_convite_casa(
     supabase=Depends(get_supabase),
 ):
     ServicoAutorizacaoCasa(supabase).garantir_administrador_da_casa(id_casa, usuario_atual.id)
-    return ServicoConviteCasa().emitir(id_casa, usuario_atual.id)
+    return ServicoConviteCasa(supabase).emitir(id_casa, usuario_atual.id)
 
 
 @router.delete(
@@ -145,9 +162,14 @@ def criar_convite_casa(
 def sair_casa(
     id_casa: UUID,
     usuario_atual: UsuarioAtual,
+    novo_administrador_id: UUID | None = Query(default=None),
     supabase=Depends(get_supabase),
 ):
-    ServicoPertencer(supabase).deletar_pertencer(usuario_atual.id, id_casa)
+    ServicoPertencer(supabase).deletar_pertencer(
+        usuario_atual.id,
+        id_casa,
+        novo_administrador_id=novo_administrador_id,
+    )
 
 
 @router.get(

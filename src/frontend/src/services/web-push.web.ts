@@ -7,8 +7,23 @@ import {
 } from "firebase/messaging";
 
 import { requisitar } from "./api.ts";
+import {
+  CHAVE_TOKEN_WEB_PUSH,
+  deveExibirPromptNotificacoesPwa,
+  deveSincronizarWebPushSilenciosamente,
+  dispensarPromptNotificacoesPwa,
+  estaEmPwaInstalado,
+  lerTokenWebPushSalvo,
+  permissaoNotificacaoWeb,
+} from "../utils/notificacoes-pwa.ts";
 
-const CHAVE_TOKEN_WEB = "teto_justo_push_token_web";
+const CHAVE_TOKEN_WEB = CHAVE_TOKEN_WEB_PUSH;
+
+export {
+  dispensarPromptNotificacoesPwa,
+  estaEmPwaInstalado,
+  permissaoNotificacaoWeb,
+};
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -29,6 +44,18 @@ export function webPushDisponivel() {
     Object.values(firebaseConfig).every(Boolean) &&
     Boolean(vapidKey)
   );
+}
+
+export function podeExibirPromptNotificacoesPwa() {
+  return deveExibirPromptNotificacoesPwa({
+    configurado: webPushDisponivel(),
+  });
+}
+
+export function precisaSincronizarWebPushSilenciosamente() {
+  return deveSincronizarWebPushSilenciosamente(lerTokenWebPushSalvo(), {
+    configurado: webPushDisponivel(),
+  });
 }
 
 export async function webPushAtivo() {

@@ -4,7 +4,6 @@ import { ChevronDown, CircleHelp, RefreshCw } from "lucide-react-native";
 import {
   ActivityIndicator,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -17,6 +16,7 @@ import { Avatar } from "@/components/avatar";
 import { BotaoReportarTarefa } from "@/components/botao-reportar-tarefa";
 import { GraficoDesempenho } from "@/components/grafico-desempenho";
 import { MotionPressable } from "@/components/motion-pressable";
+import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
 import { Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { listarMoradoresCasa } from "@/services/casas-api";
 import { sessao } from "@/services/sessao-store";
@@ -144,7 +144,9 @@ export default function PontuacaoScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <ScrollView
+      <ScrollAtualizavel
+        atualizando={carregando}
+        onAtualizar={() => setTentativa((valor) => valor + 1)}
         contentContainerStyle={[
           styles.page,
           Platform.OS === "web" && width < 600 && styles.pageSmallWeb,
@@ -409,7 +411,7 @@ export default function PontuacaoScreen() {
             </View>
           )}
         </View>
-      </ScrollView>
+      </ScrollAtualizavel>
     </SafeAreaView>
   );
 }

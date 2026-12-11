@@ -1,20 +1,22 @@
+import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   BackHandler,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
-import { ArrowLeft, UserPlus } from "lucide-react-native";
+import { ArrowLeft, FileText, UserPlus } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Caldera } from "@/constants/theme";
+import { MotionPressable } from "@/components/motion-pressable";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import {
   solicitarCodigoVerificacao,
@@ -23,14 +25,19 @@ import {
 import { validarCadastro, type ErrosCadastro } from "@/utils/cadastro";
 
 export function CadastroScreen({
+  avisoConvite,
   emailInicial,
   onVoltar,
   onCodigoEnviado,
 }: {
+  avisoConvite?: string;
   emailInicial: string;
   onVoltar: (email: string) => void;
   onCodigoEnviado: (dados: DadosConta, tokenVerificacao: string) => void;
 }) {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const compacto = width < 600;
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState(emailInicial);
   const [senha, setSenha] = useState("");
@@ -131,150 +138,180 @@ export function CadastroScreen({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView
-        style={styles.safeArea}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.page}
+          contentContainerStyle={[styles.page, compacto && styles.pageSmall]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
+          <View style={[styles.card, compacto && styles.cardSmall]}>
             <Text style={styles.brand}>TETO JUSTO</Text>
             <Text accessibilityRole="header" style={styles.title}>
-              Crie sua conta.
+              CRIE SUA CONTA.
             </Text>
             <Text style={styles.subtitle}>
               Enviaremos um código de verificação para o seu e-mail.
             </Text>
 
-            <Text style={styles.label}>Nome</Text>
-            <TextInput
-              ref={nomeInput}
-              accessibilityLabel="Nome"
-              style={[styles.input, errosCampos.nome && styles.inputError]}
-              placeholder="Seu nome"
-              placeholderTextColor="#666"
-              value={nome}
-              onChangeText={(valor) => alterarCampo("nome", valor)}
-              autoComplete="name"
-              autoCapitalize="words"
-              editable={!enviando}
-              returnKeyType="next"
-              onSubmitEditing={() => emailInput.current?.focus()}
-            />
-            {errosCampos.nome && (
-              <Text accessibilityRole="alert" style={styles.fieldError}>
-                {errosCampos.nome}
-              </Text>
+            {avisoConvite && (
+              <View style={styles.inviteBanner}>
+                <Text style={styles.inviteText}>{avisoConvite}</Text>
+              </View>
             )}
 
-            <Text style={styles.label}>E-mail</Text>
-            <TextInput
-              ref={emailInput}
-              accessibilityLabel="E-mail"
-              style={[styles.input, errosCampos.email && styles.inputError]}
-              placeholder="Seu e-mail"
-              placeholderTextColor="#666"
-              value={email}
-              onChangeText={(valor) => alterarCampo("email", valor)}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              keyboardType="email-address"
-              editable={!enviando}
-              returnKeyType="next"
-              onSubmitEditing={() => senhaInput.current?.focus()}
-            />
-            {errosCampos.email && (
-              <Text accessibilityRole="alert" style={styles.fieldError}>
-                {errosCampos.email}
-              </Text>
-            )}
+            <View style={styles.field}>
+              <Text style={styles.label}>Nome</Text>
+              <TextInput
+                ref={nomeInput}
+                accessibilityLabel="Nome"
+                style={[styles.input, errosCampos.nome && styles.inputError]}
+                placeholder="Seu nome"
+                placeholderTextColor="#666"
+                value={nome}
+                onChangeText={(valor) => alterarCampo("nome", valor)}
+                autoComplete="name"
+                autoCapitalize="words"
+                editable={!enviando}
+                returnKeyType="next"
+                onSubmitEditing={() => emailInput.current?.focus()}
+              />
+              {errosCampos.nome && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {errosCampos.nome}
+                </Text>
+              )}
+            </View>
 
-            <Text style={styles.label}>Senha</Text>
-            <TextInput
-              ref={senhaInput}
-              accessibilityLabel="Senha para cadastro"
-              style={[styles.input, errosCampos.senha && styles.inputError]}
-              placeholder="Crie uma senha"
-              placeholderTextColor="#666"
-              value={senha}
-              onChangeText={(valor) => alterarCampo("senha", valor)}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="new-password"
-              secureTextEntry
-              editable={!enviando}
-              returnKeyType="next"
-              onSubmitEditing={() => confirmacaoInput.current?.focus()}
-            />
-            {errosCampos.senha && (
-              <Text accessibilityRole="alert" style={styles.fieldError}>
-                {errosCampos.senha}
-              </Text>
-            )}
+            <View style={styles.field}>
+              <Text style={styles.label}>E-mail</Text>
+              <TextInput
+                ref={emailInput}
+                accessibilityLabel="E-mail"
+                style={[styles.input, errosCampos.email && styles.inputError]}
+                placeholder="Seu e-mail"
+                placeholderTextColor="#666"
+                value={email}
+                onChangeText={(valor) => alterarCampo("email", valor)}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                keyboardType="email-address"
+                editable={!enviando}
+                returnKeyType="next"
+                onSubmitEditing={() => senhaInput.current?.focus()}
+              />
+              {errosCampos.email && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {errosCampos.email}
+                </Text>
+              )}
+            </View>
 
-            <Text style={styles.label}>Confirme a senha</Text>
-            <TextInput
-              ref={confirmacaoInput}
-              accessibilityLabel="Confirme a senha"
-              style={[
-                styles.input,
-                errosCampos.confirmacao && styles.inputError,
-              ]}
-              placeholder="Repita sua senha"
-              placeholderTextColor="#666"
-              value={confirmacao}
-              onChangeText={(valor) => alterarCampo("confirmacao", valor)}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="new-password"
-              secureTextEntry
-              editable={!enviando}
-              returnKeyType="go"
-              onSubmitEditing={() => void enviar()}
-            />
-            {errosCampos.confirmacao && (
-              <Text accessibilityRole="alert" style={styles.fieldError}>
-                {errosCampos.confirmacao}
-              </Text>
-            )}
+            <View style={styles.field}>
+              <Text style={styles.label}>Senha</Text>
+              <TextInput
+                ref={senhaInput}
+                accessibilityLabel="Senha para cadastro"
+                style={[styles.input, errosCampos.senha && styles.inputError]}
+                placeholder="Crie uma senha"
+                placeholderTextColor="#666"
+                value={senha}
+                onChangeText={(valor) => alterarCampo("senha", valor)}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                secureTextEntry
+                editable={!enviando}
+                returnKeyType="next"
+                onSubmitEditing={() => confirmacaoInput.current?.focus()}
+              />
+              {errosCampos.senha && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {errosCampos.senha}
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Confirme a senha</Text>
+              <TextInput
+                ref={confirmacaoInput}
+                accessibilityLabel="Confirme a senha"
+                style={[
+                  styles.input,
+                  errosCampos.confirmacao && styles.inputError,
+                ]}
+                placeholder="Repita sua senha"
+                placeholderTextColor="#666"
+                value={confirmacao}
+                onChangeText={(valor) => alterarCampo("confirmacao", valor)}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                secureTextEntry
+                editable={!enviando}
+                returnKeyType="go"
+                onSubmitEditing={() => void enviar()}
+              />
+              {errosCampos.confirmacao && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {errosCampos.confirmacao}
+                </Text>
+              )}
+            </View>
 
             {erro && (
               <Text accessibilityRole="alert" style={styles.error}>
                 {erro}
               </Text>
             )}
-            <Pressable
+
+            <MotionPressable
+              accessibilityRole="link"
+              disabled={enviando}
+              onPress={() => router.push("/termos")}
+              style={styles.termsLink}
+            >
+              <FileText color={Caldera.obsidian} size={16} />
+              <Text style={styles.termsText}>
+                Ao criar sua conta, você concorda com os Termos de Uso.
+              </Text>
+            </MotionPressable>
+
+            <MotionPressable
               accessibilityLabel="Criar conta"
               accessibilityRole="button"
               accessibilityState={{ disabled: enviando, busy: enviando }}
               disabled={enviando}
               onPress={() => void enviar()}
-              style={[styles.button, enviando && styles.disabled]}
+              style={[styles.primaryButton, enviando && styles.disabled]}
             >
               {enviando ? (
-                <ActivityIndicator color={Caldera.chalk} />
+                <>
+                  <ActivityIndicator color={Caldera.obsidian} />
+                  <Text style={styles.buttonText}>Enviando código…</Text>
+                </>
               ) : (
                 <>
-                  <UserPlus color={Caldera.chalk} size={18} />
+                  <UserPlus color={Caldera.obsidian} size={18} />
                   <Text style={styles.buttonText}>Criar conta</Text>
                 </>
               )}
-            </Pressable>
-            <Pressable
+            </MotionPressable>
+            <MotionPressable
               accessibilityLabel="Voltar ao login"
               accessibilityRole="button"
               accessibilityState={{ disabled: enviando }}
               disabled={enviando}
               onPress={() => onVoltar(email.trim())}
-              style={styles.backButton}
+              style={styles.secondaryButton}
             >
               <ArrowLeft color={Caldera.obsidian} size={18} />
-              <Text style={styles.backButtonText}>Já tenho conta</Text>
-            </Pressable>
+              <Text style={styles.buttonText}>Já tenho conta</Text>
+            </MotionPressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -283,56 +320,114 @@ export function CadastroScreen({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
-  page: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  card: { width: "100%", maxWidth: 440, alignSelf: "center" },
+  safeArea: { flex: 1, backgroundColor: Caldera.pumice },
+  flex: { flex: 1 },
+  page: { flexGrow: 1, justifyContent: "center", padding: Spacing.four },
+  pageSmall: { padding: Spacing.three },
+  card: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    backgroundColor: Caldera.limestone,
+    borderRadius: 32,
+    padding: Spacing.five,
+    gap: Spacing.three,
+  },
+  cardSmall: { borderRadius: 24, padding: Spacing.three },
   brand: {
     color: Caldera.ember,
-    fontWeight: "800",
-    letterSpacing: 2,
-    marginBottom: 24,
+    fontFamily: BodyFont.bold,
+    fontSize: 14,
+    letterSpacing: 1.5,
   },
-  title: { fontSize: 36, fontWeight: "800", color: Caldera.obsidian },
+  title: {
+    fontFamily: CompactFont,
+    fontSize: 44,
+    lineHeight: 46,
+    color: Caldera.obsidian,
+  },
   subtitle: {
+    fontFamily: BodyFont.regular,
     fontSize: 16,
     lineHeight: 24,
-    color: "#555",
-    marginTop: 12,
-    marginBottom: 32,
+    color: Caldera.obsidian,
   },
-  label: { color: Caldera.obsidian, fontWeight: "600", marginBottom: 8 },
+  inviteBanner: {
+    backgroundColor: Caldera.sulfur,
+    borderRadius: 16,
+    padding: Spacing.three,
+    borderWidth: 1,
+    borderColor: Caldera.obsidian,
+  },
+  inviteText: {
+    fontFamily: BodyFont.medium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Caldera.obsidian,
+  },
+  field: { gap: Spacing.two },
+  label: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
   input: {
-    backgroundColor: Caldera.chalk,
+    backgroundColor: Caldera.pumice,
     color: Caldera.obsidian,
     borderWidth: 1,
-    borderColor: Caldera.pumice,
-    borderRadius: 12,
-    padding: 16,
+    borderColor: Caldera.obsidian,
+    borderRadius: 16,
+    padding: 14,
+    fontFamily: BodyFont.regular,
     fontSize: 16,
-    marginBottom: 8,
   },
   inputError: { borderColor: "#a32316" },
-  fieldError: { color: "#a32316", marginBottom: 12 },
-  error: { color: "#a32316", marginBottom: 12, lineHeight: 22 },
-  button: {
+  error: {
+    color: "#a32316",
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
+  },
+  termsLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    paddingVertical: 4,
+  },
+  termsText: {
+    flex: 1,
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    textDecorationLine: "underline",
+  },
+  primaryButton: {
     backgroundColor: Caldera.ember,
-    padding: 18,
-    borderRadius: 12,
+    borderColor: Caldera.ember,
+    borderWidth: 1.5,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 14,
+    borderRadius: 800,
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    marginTop: 12,
+    gap: Spacing.two,
   },
-  buttonText: { color: Caldera.chalk, fontWeight: "700", fontSize: 16 },
-  backButton: {
+  secondaryButton: {
+    borderWidth: 1.5,
+    borderColor: Caldera.obsidian,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 12,
+    borderRadius: 800,
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    padding: 16,
-    marginTop: 8,
+    gap: Spacing.two,
   },
-  backButtonText: { color: Caldera.obsidian, fontWeight: "600" },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
   disabled: { opacity: 0.6 },
 });

@@ -100,7 +100,7 @@ export function CalendarioTarefas({
         <Text style={styles.body}>Somente minhas tarefas</Text>
       </View>
       <View style={[styles.layout, width >= 1000 && styles.layoutWide]}>
-        <View style={[styles.card, styles.calendar]}>
+        <View style={[styles.card, width >= 1000 && styles.calendar]}>
           <View style={styles.monthHeader}>
             <Text
               accessibilityRole="header"
@@ -210,7 +210,7 @@ export function CalendarioTarefas({
             })}
           </View>
         </View>
-        <View style={[styles.card, styles.agenda]}>
+        <View style={[styles.card, width >= 1000 && styles.agenda]}>
           <Text style={styles.eyebrow}>TAREFAS DO DIA</Text>
           <Text
             accessibilityRole="header"
@@ -303,15 +303,21 @@ export function CalendarioTarefas({
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.three },
-  responsaveis: { gap: Spacing.one },
-  pessoa: { flexDirection: "row", alignItems: "center", gap: Spacing.two },
-  nomePessoa: { flexShrink: 1 },
+  responsaveis: { gap: Spacing.one, minWidth: 0 },
+  pessoa: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    minWidth: 0,
+  },
+  nomePessoa: { flex: 1, minWidth: 0 },
   eyebrow: { color: Caldera.obsidian, fontSize: 12, fontWeight: "500" },
   body: {
     color: Caldera.obsidian,
     fontSize: 16,
     lineHeight: 24,
     fontWeight: "500",
+    flexShrink: 1,
   },
   caption: { color: Caldera.obsidian, fontSize: 12, lineHeight: 18 },
   button: {
@@ -407,6 +413,7 @@ const styles = StyleSheet.create({
     borderColor: Caldera.pumice,
     paddingTop: Spacing.three,
     gap: Spacing.two,
+    minWidth: 0,
   },
   taskHeader: {
     flexDirection: "row",
@@ -420,6 +427,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
     fontWeight: "500",
+    flexShrink: 1,
   },
   status: {
     borderRadius: 800,

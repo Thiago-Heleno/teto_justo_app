@@ -1,19 +1,19 @@
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import {
   ArrowRight,
+  LogOut,
   Plus,
   RefreshCw,
   Ticket,
   User,
-  LogOut,
 } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStore } from "zustand";
@@ -21,17 +21,28 @@ import { useStore } from "zustand";
 import { Avatar } from "@/components/avatar";
 import { CriarCasa } from "@/components/criar-casa";
 import { EntrarCasa } from "@/components/entrar-casa";
+import { Acao, styles as ui } from "@/components/gerenciamento-ui";
+import { MotionPressable } from "@/components/motion-pressable";
 import { PerfilUsuario } from "@/components/perfil";
-import { Caldera, CompactFont } from "@/constants/theme";
+import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { sair } from "@/services/autenticacao-api";
 import { casaInicial, listarCasas, type Casa } from "@/services/casas-api";
 import { selecionarCasa, sessao } from "@/services/sessao-store";
 
 export function FluxoCasa() {
+  const router = useRouter();
   const restaurar = useStore(sessao, (estado) => estado.restaurarCasa);
+  const convitePendente = useStore(sessao, (estado) => estado.convitePendente);
   const [formulario, setFormulario] = useState<
     "criar" | "entrar" | "perfil" | null
   >(null);
+
+  useEffect(() => {
+    if (convitePendente) {
+      router.replace("/convite");
+    }
+  }, [convitePendente, router]);
 
   const selecionar = useCallback(async (casa: Casa, signal?: AbortSignal) => {
     if (await selecionarCasa(casa, signal)) {
@@ -85,9 +96,12 @@ function SelecaoCasa({
   onEntrar: () => void;
   onPerfil: () => void;
 }) {
+  const { width } = useWindowDimensions();
+  const compacto = width < 720;
   const [casas, setCasas] = useState<Casa[] | null>(null);
   const [erro, setErro] = useState<string>();
   const [tentativa, setTentativa] = useState(0);
+  const [atualizando, setAtualizando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const emAndamento = useRef(false);
   const consulta = useRef<AbortController | null>(null);
@@ -99,9 +113,11 @@ function SelecaoCasa({
       try {
         const lista = await listarCasas(controlador.signal);
         if (controlador.signal.aborted) return;
-        const inicial = restaurar
-          ? casaInicial(lista, sessao.getState().casaPreferidaId)
-          : null;
+        const estado = sessao.getState();
+        const inicial =
+          restaurar && !estado.convitePendente
+            ? casaInicial(lista, estado.casaPreferidaId)
+            : null;
         if (inicial) await selecionar(inicial, controlador.signal);
         if (!controlador.signal.aborted) setCasas(lista);
       } catch (falha) {
@@ -112,17 +128,19 @@ function SelecaoCasa({
               : "Não foi possível carregar suas casas.",
           );
         }
+      } finally {
+        if (!controlador.signal.aborted) setAtualizando(false);
       }
     }
     void carregar();
     return () => controlador.abort();
   }, [restaurar, selecionar, tentativa]);
 
-  function atualizar() {
-    setCasas(null);
+  const atualizar = useCallback(() => {
+    setAtualizando(true);
     setErro(undefined);
     setTentativa((valor) => valor + 1);
-  }
+  }, []);
 
   async function executar(acao: () => Promise<void>) {
     if (emAndamento.current) return;
@@ -148,31 +166,58 @@ function SelecaoCasa({
   const carregando = casas === null && !erro;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.page}>
-        <View style={styles.content}>
-          <Text style={styles.brand}>TETO JUSTO</Text>
-          <Text accessibilityRole="header" style={styles.title}>
-            ESCOLHA SUA CASA
-          </Text>
-          <Text style={styles.description}>
-            As tarefas e a pontuação que você acompanha são da casa escolhida.
-          </Text>
+    <SafeAreaView style={ui.safe} edges={["top", "left", "right"]}>
+      <ScrollAtualizavel
+        atualizando={atualizando}
+        onAtualizar={atualizar}
+        contentContainerStyle={[ui.page, compacto && ui.pageSmall]}
+      >
+        <View style={ui.content}>
+          <View style={ui.heading}>
+            <View style={ui.headingCopy}>
+              <Text style={ui.eyebrow}>TETO JUSTO</Text>
+              <Text
+                accessibilityRole="header"
+                style={[ui.title, compacto && ui.titleSmall]}
+              >
+                ESCOLHA SUA CASA
+              </Text>
+              <Text style={ui.text}>
+                As tarefas e a pontuação que você acompanha são da casa
+                escolhida.
+              </Text>
+            </View>
+            {!carregando && (
+              <Acao
+                texto={
+                  atualizando
+                    ? "Atualizando…"
+                    : casas === null
+                      ? "Tentar novamente"
+                      : "Atualizar lista"
+                }
+                icone={RefreshCw}
+                carregando={atualizando}
+                disabled={ocupado}
+                onPress={atualizar}
+              />
+            )}
+          </View>
 
           {carregando && (
-            <View style={styles.feedback}>
+            <View style={[ui.card, compacto && ui.cardSmall, styles.feedback]}>
               <ActivityIndicator
                 color={Caldera.obsidian}
                 accessibilityLabel="Carregando suas casas"
               />
-              <Text style={styles.description}>Buscando suas casas…</Text>
+              <Text style={ui.text}>Buscando suas casas…</Text>
             </View>
           )}
 
           {casas?.length === 0 && (
-            <View style={styles.card}>
+            <View style={[ui.card, compacto && ui.cardSmall]}>
               <Text style={styles.houseName}>Nenhuma casa por aqui ainda</Text>
-              <Text style={styles.description}>
+              <Text style={ui.text}>
                 Crie sua casa ou use o convite do administrador para entrar numa
                 casa existente.
               </Text>
@@ -180,7 +225,7 @@ function SelecaoCasa({
           )}
 
           {casas?.map((casa) => (
-            <Pressable
+            <MotionPressable
               key={casa.id}
               accessibilityRole="button"
               accessibilityLabel={`Entrar na casa ${casa.nome}, ${casa.endereco}`}
@@ -189,136 +234,93 @@ function SelecaoCasa({
               onPress={() =>
                 void executar(() => selecionar(casa, consulta.current?.signal))
               }
-              style={({ pressed }) => [
-                styles.card,
+              style={[
+                ui.card,
+                compacto && ui.cardSmall,
                 styles.houseButton,
-                (pressed || ocupado) && styles.dimmed,
+                ocupado && styles.dimmed,
               ]}
             >
               <Avatar nome={casa.nome} foto={casa.foto} tamanho={48} />
               <Text style={styles.houseName}>{casa.nome}</Text>
-              <Text style={styles.description}>{casa.endereco}</Text>
+              <Text style={ui.text}>{casa.endereco}</Text>
               <View style={styles.enterRow}>
                 <Text style={styles.enter}>Entrar nesta casa</Text>
                 <ArrowRight color={Caldera.obsidian} size={18} />
               </View>
-            </Pressable>
+            </MotionPressable>
           ))}
 
           {erro && (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {erro}
-            </Text>
+            <View style={[ui.card, compacto && ui.cardSmall]}>
+              <Text accessibilityRole="alert" style={ui.error}>
+                {erro}
+              </Text>
+            </View>
           )}
           {ocupado && <ActivityIndicator accessibilityLabel="Aguarde" />}
 
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={ocupado}
-              accessibilityState={{ disabled: ocupado }}
-              onPress={onCriar}
-              style={[
-                styles.button,
-                styles.createButton,
-                ocupado && styles.dimmed,
-              ]}
-            >
-              <Plus color={Caldera.obsidian} size={18} />
-              <Text style={styles.buttonText}>Criar casa</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={ocupado}
-              accessibilityState={{ disabled: ocupado }}
-              onPress={onEntrar}
-              style={[styles.button, ocupado && styles.dimmed]}
-            >
-              <Ticket color={Caldera.obsidian} size={18} />
-              <Text style={styles.buttonText}>Entrar por convite</Text>
-            </Pressable>
-            {!carregando && (
-              <Pressable
-                accessibilityRole="button"
+          <View style={[ui.card, compacto && ui.cardSmall]}>
+            <View style={ui.row}>
+              <Acao
+                texto="Criar casa"
+                icone={Plus}
+                variante="primaria"
                 disabled={ocupado}
-                accessibilityState={{ disabled: ocupado }}
-                onPress={atualizar}
-                style={[styles.button, ocupado && styles.dimmed]}
-              >
-                <RefreshCw color={Caldera.obsidian} size={18} />
-                <Text style={styles.buttonText}>
-                  {casas === null ? "Tentar novamente" : "Atualizar lista"}
-                </Text>
-              </Pressable>
-            )}
-            <Pressable
-              accessibilityRole="button"
-              disabled={ocupado}
-              accessibilityState={{ disabled: ocupado }}
-              onPress={onPerfil}
-              style={[styles.button, ocupado && styles.dimmed]}
-            >
-              <User color={Caldera.obsidian} size={18} />
-              <Text style={styles.buttonText}>Meu perfil</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={ocupado}
-              accessibilityState={{ disabled: ocupado }}
-              onPress={() => void executar(sair)}
-              style={[styles.button, ocupado && styles.dimmed]}
-            >
-              <LogOut color={Caldera.obsidian} size={18} />
-              <Text style={styles.buttonText}>Sair da conta</Text>
-            </Pressable>
+                onPress={onCriar}
+              />
+              <Acao
+                texto="Entrar por convite"
+                icone={Ticket}
+                disabled={ocupado}
+                onPress={onEntrar}
+              />
+              <Acao
+                texto="Meu perfil"
+                icone={User}
+                disabled={ocupado}
+                onPress={onPerfil}
+              />
+              <Acao
+                texto="Sair da conta"
+                icone={LogOut}
+                disabled={ocupado}
+                onPress={() => void executar(sair)}
+              />
+            </View>
           </View>
         </View>
-      </ScrollView>
+      </ScrollAtualizavel>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
-  page: { flexGrow: 1, padding: 24, justifyContent: "center" },
-  content: { width: "100%", maxWidth: 680, alignSelf: "center", gap: 20 },
-  brand: { color: Caldera.ember, fontWeight: "800", letterSpacing: 2 },
-  title: {
+  feedback: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+  },
+  houseButton: {
+    borderWidth: 1.5,
+    borderColor: Caldera.obsidian,
+  },
+  houseName: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
-    fontSize: 42,
-    fontWeight: "800",
+    fontSize: 28,
+    lineHeight: 32,
   },
-  description: { color: "#555", fontSize: 16, lineHeight: 24 },
-  feedback: { padding: 24, gap: 16, alignItems: "center" },
-  card: {
-    borderRadius: 24,
-    padding: 24,
-    gap: 10,
-    backgroundColor: Caldera.pumice,
+  enter: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 16,
   },
-  houseButton: { borderWidth: 1, borderColor: Caldera.obsidian },
-  houseName: { color: Caldera.obsidian, fontSize: 23, fontWeight: "700" },
-  enter: { color: Caldera.obsidian, fontWeight: "700" },
   enterRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginTop: 8,
+    gap: Spacing.two,
+    marginTop: Spacing.one,
   },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  button: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: Caldera.obsidian,
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-  },
-  buttonText: { color: Caldera.obsidian, fontWeight: "600" },
-  createButton: { backgroundColor: Caldera.ember, borderColor: Caldera.ember },
-  error: { color: "#a32316", lineHeight: 22 },
   dimmed: { opacity: 0.6 },
 });

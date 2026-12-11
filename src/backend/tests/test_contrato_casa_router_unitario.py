@@ -95,6 +95,7 @@ class ConsultaEmMemoria:
                     registro.setdefault("rotacao_versao", 0)
                 elif self.tabela == "pertencer":
                     registro.setdefault("ativo", True)
+                    registro.setdefault("em_ferias", False)
                 registros.append(registro)
                 selecionados.append(registro)
         elif self.acao == "update":
@@ -113,7 +114,7 @@ class ConsultaEmMemoria:
             if self.campos != "*":
                 nomes = [campo.strip() for campo in self.campos.split(",")]
                 selecionados = [
-                    {campo: registro[campo] for campo in nomes} for registro in selecionados
+                    {campo: registro.get(campo) for campo in nomes} for registro in selecionados
                 ]
             return SimpleNamespace(data=deepcopy(selecionados), count=total)
 
@@ -394,6 +395,7 @@ def test_moradores_mantem_score_e_requer_acesso(ambiente):
             "telefone": None,
             "foto": None,
             "score": 37,
+            "em_ferias": False,
         }
     ]
     assert cliente.get(f"/casas/{casas[3]}/moradores").status_code == 403
@@ -405,7 +407,7 @@ def test_convite_so_pode_ser_emitido_pelo_administrador(ambiente):
     resposta = cliente.post(f"/casas/{casas[1]}/convites")
 
     assert resposta.status_code == 200, resposta.text
-    assert set(resposta.json()) == {"convite", "expira_em"}
+    assert set(resposta.json()) == {"convite", "expira_em", "link"}
     assert resposta.json()["convite"]
     expira_em = datetime.fromisoformat(resposta.json()["expira_em"].replace("Z", "+00:00"))
     restante = expira_em - datetime.now(timezone.utc)
@@ -519,16 +521,17 @@ def test_convite_da_casa_removida_ou_com_novo_administrador_nao_concede_acesso(
 
 
 @pytest.mark.parametrize("segredo", [None, "fraco"])
-def test_segredo_ausente_ou_fraco_indisponibiliza_rotas_de_convite(ambiente, monkeypatch, segredo):
+def test_segredo_ausente_ou_fraco_indisponibiliza_convite_legado_sem_bloquear_codigo_curto(
+    ambiente, monkeypatch, segredo
+):
     cliente, _, casas, _, _ = ambiente
-    convite = cliente.post(f"/casas/{casas[1]}/convites").json()["convite"]
     if segredo is None:
         monkeypatch.delenv("CASA_CONVITE_SECRET")
     else:
         monkeypatch.setenv("CASA_CONVITE_SECRET", segredo)
 
-    assert cliente.post(f"/casas/{casas[1]}/convites").status_code == 503
-    assert cliente.post("/casas/entrar", json={"convite": convite}).status_code == 503
+    assert cliente.post(f"/casas/{casas[1]}/convites").status_code == 200
+    assert cliente.post("/casas/entrar", json={"convite": "token.legado"}).status_code == 503
     assert cliente.get(f"/casas/{casas[1]}").status_code == 200
 
 
@@ -717,3 +720,60 @@ def test_listagem_inclui_casas_de_administrador_e_morador_mas_nao_do_forasteiro(
 
     assert {str(casas[1]), str(casas[2])} <= ids
     assert str(casas[3]) not in ids
+
+
+def test_excluir_casa_remove_dados_vinculados(ambiente):
+    cliente, banco, casas, administrador, _ = ambiente
+    id_casa = str(casas[1])
+    id_rot = str(uuid4())
+    banco.registros["rotatividade"] = [{"id": id_rot, "fk_casa_id": id_casa}]
+    banco.registros["rotatividade_participante"] = [
+        {"fk_rotatividade_id": id_rot, "fk_usuario_id": str(administrador), "ordem": 1}
+    ]
+    banco.registros["score_event"].append(
+        {"fk_casa_id": id_casa, "fk_usuario_id": str(administrador)}
+    )
+    banco.registros["tarefa"].append({"id": str(uuid4()), "fk_casa_id": id_casa})
+    banco.registros["regra_casa"] = [{"id": str(uuid4()), "fk_casa_id": id_casa}]
+    banco.registros["multa_casa"] = [{"id": str(uuid4()), "fk_casa_id": id_casa}]
+    banco.registros["lista_compra"] = [{"id": str(uuid4()), "fk_casa_id": id_casa}]
+    banco.registros["convite_casa"] = [{"codigo": "AAAA-BBBB", "fk_casa_id": id_casa}]
+
+    resposta = cliente.delete(f"/casas/{id_casa}")
+
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json() is True
+    assert not any(c["id"] == id_casa for c in banco.registros["casa"])
+    assert not any(r["fk_casa_id"] == id_casa for r in banco.registros["score_event"])
+    assert not any(r["fk_casa_id"] == id_casa for r in banco.registros["rotatividade"])
+    assert not banco.registros["rotatividade_participante"]
+
+
+def test_transferir_administrador_e_saida_do_administrador(ambiente, monkeypatch):
+    cliente, banco, casas, administrador, _ = ambiente
+    id_casa = str(casas[1])
+    sucessor = UUID(int=77)
+    banco.registros["pertencer"].append(vinculo(casas[1], sucessor))
+
+    proibida = cliente.patch(
+        f"/casas/{casas[2]}/administrador",
+        json={"novo_administrador_id": str(administrador)},
+    )
+    assert proibida.status_code == 403
+
+    transferencia = cliente.patch(
+        f"/casas/{id_casa}/administrador",
+        json={"novo_administrador_id": str(sucessor)},
+    )
+    assert transferencia.status_code == 200, transferencia.text
+    assert transferencia.json()["fk_usuario_id"] == str(sucessor)
+
+    # Agora o novo admin pode sair transferindo de volta para o antigo admin.
+    trocar_usuario(monkeypatch, sucessor)
+    saida = cliente.delete(
+        f"/casas/{id_casa}/sair",
+        params={"novo_administrador_id": str(administrador)},
+    )
+    assert saida.status_code == 204, saida.text
+    casa_atual = next(c for c in banco.registros["casa"] if c["id"] == id_casa)
+    assert casa_atual["fk_usuario_id"] == str(administrador)

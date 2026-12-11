@@ -1,23 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
   Platform,
-  Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import {
-  ArrowLeft,
   Bell,
   BellRing,
   Camera,
+  FileText,
+  KeyRound,
   LogOut,
   RefreshCw,
   Save,
+  Smartphone,
   Trash2,
   Undo2,
   X,
@@ -25,7 +27,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
-import { Caldera } from "@/constants/theme";
+import { BotaoVoltar } from "@/components/botao-voltar";
+import { Acao, styles as ui } from "@/components/gerenciamento-ui";
+import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
+import { Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import { sair } from "@/services/autenticacao-api";
 import {
@@ -33,14 +38,22 @@ import {
   notificacoesAtivas,
 } from "@/services/notificacoes";
 import {
+  alterarSenha,
   atualizarPerfil,
   carregarPerfil,
   excluirConta,
   type Perfil,
 } from "@/services/perfil-api";
 import { webPushDisponivel } from "@/services/web-push";
-import { validarPerfil, type ErrosCadastro } from "@/utils/cadastro";
+import {
+  validarAlteracaoSenha,
+  validarPerfil,
+  type ErrosAlteracaoSenha,
+  type ErrosCadastro,
+} from "@/utils/cadastro";
 import { selecionarFoto } from "@/utils/selecionar-foto";
+
+type AcaoPerfil = "foto" | "salvar" | "senha" | "sair" | "excluir" | null;
 
 function mensagemDe(falha: unknown, padrao: string) {
   if (falha instanceof ErroApi) return falha.message;
@@ -51,6 +64,10 @@ function mensagemDe(falha: unknown, padrao: string) {
 }
 
 export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const compacto = width < 720;
+
   const [perfil, setPerfil] = useState<Perfil>();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -59,12 +76,19 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
   const [erro, setErro] = useState<string>();
   const [aviso, setAviso] = useState<string>();
   const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
   const [tentativa, setTentativa] = useState(0);
-  const [ocupado, setOcupado] = useState(false);
+  const [acaoAtiva, setAcaoAtiva] = useState<AcaoPerfil>(null);
   const [confirmacaoAberta, setConfirmacaoAberta] = useState(false);
+  const [alterandoSenhaAberta, setAlterandoSenhaAberta] = useState(false);
+  const [senhaAtual, setSenhaAtual] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
+  const [confirmacaoSenha, setConfirmacaoSenha] = useState("");
+  const [errosSenha, setErrosSenha] = useState<ErrosAlteracaoSenha>({});
   const [pushAtivo, setPushAtivo] = useState(false);
   const [ativandoPush, setAtivandoPush] = useState(false);
   const emAndamento = useRef(false);
+  const ocupado = acaoAtiva !== null;
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -82,7 +106,10 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
         }
       })
       .finally(() => {
-        if (!controlador.signal.aborted) setCarregando(false);
+        if (!controlador.signal.aborted) {
+          setCarregando(false);
+          setAtualizando(false);
+        }
       });
     return () => controlador.abort();
   }, [tentativa]);
@@ -91,6 +118,12 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
     void notificacoesAtivas()
       .then(setPushAtivo)
       .catch(() => {});
+  }, []);
+
+  const recarregar = useCallback(() => {
+    setAtualizando(true);
+    setErro(undefined);
+    setTentativa((valor) => valor + 1);
   }, []);
 
   async function ativarPush() {
@@ -127,13 +160,22 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
   async function escolherFoto() {
     if (!perfil || emAndamento.current) return;
     emAndamento.current = true;
-    setOcupado(true);
+    setAcaoAtiva("foto");
     setErro(undefined);
+    setAviso(undefined);
     try {
-      const foto = await selecionarFoto();
+      const foto = await selecionarFoto({
+        larguraMaxima: 512,
+        alturaMaxima: 512,
+        qualidade: 0.82,
+      });
       if (foto !== null) {
-        setNovaFoto(foto === perfil.foto ? undefined : foto);
-        setAviso(undefined);
+        if (foto === perfil.foto) {
+          setNovaFoto(undefined);
+        } else {
+          setNovaFoto(foto);
+          setAviso("Foto pronta. Toque em Salvar alterações para enviar.");
+        }
       }
     } catch (falha) {
       setErro(
@@ -143,7 +185,7 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
       );
     } finally {
       emAndamento.current = false;
-      setOcupado(false);
+      setAcaoAtiva(null);
     }
   }
 
@@ -156,7 +198,7 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
     if (Object.keys(validacao).length) return;
 
     emAndamento.current = true;
-    setOcupado(true);
+    setAcaoAtiva("salvar");
     try {
       const atualizado = await atualizarPerfil(perfil.id, {
         ...(nome.trim() !== perfil.nome && { nome: nome.trim() }),
@@ -180,19 +222,18 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
       }
     } finally {
       emAndamento.current = false;
-      setOcupado(false);
+      setAcaoAtiva(null);
     }
   }
 
   async function confirmarExclusao() {
     if (emAndamento.current || !perfil) return;
     emAndamento.current = true;
-    setOcupado(true);
+    setAcaoAtiva("excluir");
     setErro(undefined);
     setAviso(undefined);
     try {
       await excluirConta(perfil.id);
-      // A sessão encerrada troca esta tela pelo login; não há estado a atualizar.
       return;
     } catch (falha) {
       if (!(falha instanceof ErroApi && falha.status === 401)) {
@@ -200,254 +241,477 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
       }
     }
     emAndamento.current = false;
-    setOcupado(false);
+    setAcaoAtiva(null);
     setConfirmacaoAberta(false);
   }
 
   async function sairDaConta() {
     if (emAndamento.current) return;
     emAndamento.current = true;
-    setOcupado(true);
+    setAcaoAtiva("sair");
     setErro(undefined);
     setAviso(undefined);
     try {
       await sair();
-      // A sessão encerrada troca esta tela pelo login; não há estado a atualizar.
       return;
     } catch (falha) {
       setErro(mensagemDe(falha, "Não foi possível sair da conta."));
     }
     emAndamento.current = false;
-    setOcupado(false);
+    setAcaoAtiva(null);
+  }
+
+  function cancelarAlteracaoSenha() {
+    setAlterandoSenhaAberta(false);
+    setSenhaAtual("");
+    setNovaSenha("");
+    setConfirmacaoSenha("");
+    setErrosSenha({});
+  }
+
+  async function enviarAlteracaoSenha() {
+    if (emAndamento.current || !perfil) return;
+    const validacao = validarAlteracaoSenha({
+      senhaAtual,
+      novaSenha,
+      confirmacao: confirmacaoSenha,
+    });
+    setErrosSenha(validacao);
+    setErro(undefined);
+    setAviso(undefined);
+    if (Object.keys(validacao).length) return;
+
+    emAndamento.current = true;
+    setAcaoAtiva("senha");
+    try {
+      await alterarSenha(senhaAtual, novaSenha);
+      setSenhaAtual("");
+      setNovaSenha("");
+      setConfirmacaoSenha("");
+      setErrosSenha({});
+      setAlterandoSenhaAberta(false);
+      setAviso("Senha alterada com sucesso.");
+    } catch (falha) {
+      if (falha instanceof ErroApi && falha.status === 400) {
+        const msg = falha.message.toLowerCase();
+        if (msg.includes("diferente")) {
+          setErrosSenha({ novaSenha: falha.message });
+        } else if (msg.includes("senha atual")) {
+          setErrosSenha({ senhaAtual: falha.message });
+        } else {
+          setErro(falha.message);
+        }
+      } else if (falha instanceof ErroApi && falha.status === 422) {
+        const campos: ErrosAlteracaoSenha = {};
+        for (const item of falha.validacoes) {
+          if (item.loc[0] !== "body") continue;
+          if (item.loc[1] === "senha_atual") campos.senhaAtual = item.msg;
+          else if (item.loc[1] === "nova_senha") campos.novaSenha = item.msg;
+        }
+        if (Object.keys(campos).length) setErrosSenha(campos);
+        else setErro(falha.message);
+      } else if (!(falha instanceof ErroApi && falha.status === 401)) {
+        setErro(mensagemDe(falha, "Não foi possível alterar sua senha."));
+      }
+    } finally {
+      emAndamento.current = false;
+      setAcaoAtiva(null);
+    }
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        contentContainerStyle={styles.page}
+    <SafeAreaView style={ui.safe} edges={["top", "left", "right"]}>
+      <ScrollAtualizavel
+        atualizando={atualizando}
+        onAtualizar={recarregar}
+        contentContainerStyle={[ui.page, compacto && ui.pageSmall]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.content}>
-          <Text style={styles.brand}>TETO JUSTO</Text>
-          <Text accessibilityRole="header" style={styles.title}>
-            Meu perfil
-          </Text>
+        <View style={ui.content}>
+          {onVoltar && <BotaoVoltar onPress={onVoltar} />}
+
+          <View style={ui.heading}>
+            <View style={ui.headingCopy}>
+              <Text style={ui.eyebrow}>TETO JUSTO</Text>
+              <Text
+                accessibilityRole="header"
+                style={[ui.title, compacto && ui.titleSmall]}
+              >
+                MEU PERFIL
+              </Text>
+              <Text style={ui.text}>
+                Gerencie sua foto, seus dados de acesso e as preferências do
+                aplicativo.
+              </Text>
+            </View>
+            {perfil && (
+              <Acao
+                texto={atualizando ? "Atualizando…" : "Atualizar"}
+                icone={RefreshCw}
+                carregando={atualizando}
+                disabled={ocupado}
+                onPress={recarregar}
+              />
+            )}
+          </View>
 
           {carregando && (
-            <ActivityIndicator accessibilityLabel="Carregando perfil" />
+            <View
+              style={[ui.card, compacto && ui.cardSmall, styles.loadingBox]}
+            >
+              <ActivityIndicator
+                color={Caldera.obsidian}
+                accessibilityLabel="Carregando perfil"
+              />
+              <Text style={ui.text}>Carregando seus dados…</Text>
+            </View>
+          )}
+
+          {erro && (
+            <View style={[ui.card, compacto && ui.cardSmall]}>
+              <Text accessibilityRole="alert" style={ui.error}>
+                {erro}
+              </Text>
+              {!perfil && !carregando && (
+                <Acao
+                  texto="Tentar novamente"
+                  icone={RefreshCw}
+                  variante="primaria"
+                  onPress={() => {
+                    setErro(undefined);
+                    setCarregando(true);
+                    setTentativa((valor) => valor + 1);
+                  }}
+                />
+              )}
+            </View>
+          )}
+
+          {aviso && (
+            <View
+              accessibilityLiveRegion="polite"
+              style={[ui.card, compacto && ui.cardSmall, styles.noticeCard]}
+            >
+              <Text style={ui.text}>{aviso}</Text>
+            </View>
           )}
 
           {perfil && (
             <>
-              <View style={styles.photoRow}>
-                <Avatar nome={perfil.nome} foto={fotoExibida} tamanho={96} />
-                <View style={styles.photoActions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={ocupado}
-                    onPress={escolherFoto}
-                    style={[styles.button, styles.photoButton]}
-                  >
-                    <Camera color={Caldera.obsidian} size={18} />
-                    <Text style={[styles.buttonText, styles.photoButtonText]}>
-                      Escolher foto
+              <View style={[ui.card, compacto && ui.cardSmall]}>
+                <Text accessibilityRole="header" style={ui.subtitle}>
+                  DADOS E FOTO
+                </Text>
+
+                <View style={styles.photoRow}>
+                  <Avatar nome={perfil.nome} foto={fotoExibida} tamanho={96} />
+                  <View style={styles.photoActions}>
+                    <Acao
+                      texto={
+                        acaoAtiva === "foto"
+                          ? "Processando foto…"
+                          : "Escolher foto"
+                      }
+                      icone={Camera}
+                      carregando={acaoAtiva === "foto"}
+                      disabled={ocupado}
+                      onPress={() => void escolherFoto()}
+                    />
+                    {(fotoExibida || novaFoto === null) && (
+                      <Acao
+                        texto={
+                          novaFoto === null
+                            ? "Desfazer remoção"
+                            : "Remover foto"
+                        }
+                        icone={novaFoto === null ? Undo2 : Trash2}
+                        disabled={ocupado}
+                        onPress={() => {
+                          setNovaFoto(
+                            fotoExibida && perfil.foto ? null : undefined,
+                          );
+                          setErro(undefined);
+                          setAviso(undefined);
+                        }}
+                      />
+                    )}
+                  </View>
+                </View>
+
+                <View style={styles.field}>
+                  <Text style={ui.label}>Nome</Text>
+                  <TextInput
+                    accessibilityLabel="Nome"
+                    style={[ui.input, errosCampos.nome && styles.inputError]}
+                    value={nome}
+                    onChangeText={(valor) => {
+                      setNome(valor);
+                      setErrosCampos((atuais) => ({
+                        ...atuais,
+                        nome: undefined,
+                      }));
+                      setAviso(undefined);
+                    }}
+                    autoComplete="name"
+                    autoCapitalize="words"
+                    editable={!ocupado}
+                  />
+                  {errosCampos.nome && (
+                    <Text accessibilityRole="alert" style={ui.error}>
+                      {errosCampos.nome}
                     </Text>
-                  </Pressable>
-                  {(fotoExibida || novaFoto === null) && (
-                    <Pressable
-                      accessibilityRole="button"
+                  )}
+                </View>
+
+                <View style={styles.field}>
+                  <Text style={ui.label}>E-mail</Text>
+                  <TextInput
+                    accessibilityLabel="E-mail"
+                    style={[ui.input, errosCampos.email && styles.inputError]}
+                    value={email}
+                    onChangeText={(valor) => {
+                      setEmail(valor);
+                      setErrosCampos((atuais) => ({
+                        ...atuais,
+                        email: undefined,
+                      }));
+                      setAviso(undefined);
+                    }}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    keyboardType="email-address"
+                    editable={!ocupado}
+                    onSubmitEditing={() => void salvar()}
+                  />
+                  {errosCampos.email && (
+                    <Text accessibilityRole="alert" style={ui.error}>
+                      {errosCampos.email}
+                    </Text>
+                  )}
+                </View>
+
+                <Acao
+                  texto={
+                    acaoAtiva === "salvar"
+                      ? novaFoto !== undefined
+                        ? "Enviando foto e salvando…"
+                        : "Salvando alterações…"
+                      : "Salvar alterações"
+                  }
+                  icone={Save}
+                  variante="primaria"
+                  carregando={acaoAtiva === "salvar"}
+                  disabled={ocupado || !alterado}
+                  onPress={() => void salvar()}
+                />
+              </View>
+
+              <View style={[ui.card, compacto && ui.cardSmall]}>
+                <Text accessibilityRole="header" style={ui.subtitle}>
+                  SEGURANÇA
+                </Text>
+                {!alterandoSenhaAberta ? (
+                  <>
+                    <Text style={ui.text}>
+                      Atualize sua senha de acesso quando precisar. Outros
+                      aparelhos conectados serão desconectados após a troca.
+                    </Text>
+                    <Acao
+                      texto="Alterar senha"
+                      icone={KeyRound}
                       disabled={ocupado}
                       onPress={() => {
-                        setNovaFoto(
-                          fotoExibida && perfil.foto ? null : undefined,
-                        );
+                        setAlterandoSenhaAberta(true);
+                        setErrosSenha({});
                         setErro(undefined);
                         setAviso(undefined);
                       }}
-                      style={[styles.button, styles.photoButton]}
-                    >
-                      {novaFoto === null ? (
-                        <Undo2 color={Caldera.obsidian} size={18} />
-                      ) : (
-                        <Trash2 color={Caldera.obsidian} size={18} />
+                    />
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.field}>
+                      <Text style={ui.label}>Senha atual</Text>
+                      <TextInput
+                        accessibilityLabel="Senha atual"
+                        style={[
+                          ui.input,
+                          errosSenha.senhaAtual && styles.inputError,
+                        ]}
+                        value={senhaAtual}
+                        onChangeText={(valor) => {
+                          setSenhaAtual(valor);
+                          setErrosSenha((atuais) => ({
+                            ...atuais,
+                            senhaAtual: undefined,
+                          }));
+                        }}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="current-password"
+                        secureTextEntry
+                        editable={!ocupado}
+                      />
+                      {errosSenha.senhaAtual && (
+                        <Text accessibilityRole="alert" style={ui.error}>
+                          {errosSenha.senhaAtual}
+                        </Text>
                       )}
-                      <Text style={[styles.buttonText, styles.photoButtonText]}>
-                        {novaFoto === null
-                          ? "Desfazer remoção"
-                          : "Remover foto"}
-                      </Text>
-                    </Pressable>
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={ui.label}>Nova senha</Text>
+                      <TextInput
+                        accessibilityLabel="Nova senha"
+                        style={[
+                          ui.input,
+                          errosSenha.novaSenha && styles.inputError,
+                        ]}
+                        value={novaSenha}
+                        onChangeText={(valor) => {
+                          setNovaSenha(valor);
+                          setErrosSenha((atuais) => ({
+                            ...atuais,
+                            novaSenha: undefined,
+                          }));
+                        }}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="new-password"
+                        secureTextEntry
+                        editable={!ocupado}
+                      />
+                      {errosSenha.novaSenha && (
+                        <Text accessibilityRole="alert" style={ui.error}>
+                          {errosSenha.novaSenha}
+                        </Text>
+                      )}
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={ui.label}>Confirmar nova senha</Text>
+                      <TextInput
+                        accessibilityLabel="Confirmar nova senha"
+                        style={[
+                          ui.input,
+                          errosSenha.confirmacao && styles.inputError,
+                        ]}
+                        value={confirmacaoSenha}
+                        onChangeText={(valor) => {
+                          setConfirmacaoSenha(valor);
+                          setErrosSenha((atuais) => ({
+                            ...atuais,
+                            confirmacao: undefined,
+                          }));
+                        }}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="new-password"
+                        secureTextEntry
+                        editable={!ocupado}
+                        onSubmitEditing={() => void enviarAlteracaoSenha()}
+                      />
+                      {errosSenha.confirmacao && (
+                        <Text accessibilityRole="alert" style={ui.error}>
+                          {errosSenha.confirmacao}
+                        </Text>
+                      )}
+                    </View>
+
+                    <View style={ui.row}>
+                      <Acao
+                        texto={
+                          acaoAtiva === "senha"
+                            ? "Alterando senha…"
+                            : "Salvar nova senha"
+                        }
+                        icone={Save}
+                        variante="primaria"
+                        carregando={acaoAtiva === "senha"}
+                        disabled={ocupado}
+                        onPress={() => void enviarAlteracaoSenha()}
+                      />
+                      <Acao
+                        texto="Cancelar"
+                        icone={X}
+                        disabled={ocupado}
+                        onPress={cancelarAlteracaoSenha}
+                      />
+                    </View>
+                  </>
+                )}
+              </View>
+
+              <View style={[ui.card, compacto && ui.cardSmall]}>
+                <Text accessibilityRole="header" style={ui.subtitle}>
+                  NOTIFICAÇÕES E APLICATIVO
+                </Text>
+                {Platform.OS === "web" && !webPushDisponivel() && (
+                  <Text style={ui.text}>
+                    Para receber notificações neste aparelho, instale o app na
+                    Tela de Início.
+                  </Text>
+                )}
+                <View style={ui.row}>
+                  {(Platform.OS !== "web" || webPushDisponivel()) && (
+                    <Acao
+                      texto={
+                        ativandoPush
+                          ? "Ativando…"
+                          : pushAtivo
+                            ? "Notificações ativas"
+                            : "Ativar notificações"
+                      }
+                      icone={pushAtivo ? BellRing : Bell}
+                      carregando={ativandoPush}
+                      disabled={pushAtivo || ativandoPush || ocupado}
+                      onPress={() => void ativarPush()}
+                    />
                   )}
+                  {Platform.OS === "web" && (
+                    <Acao
+                      texto="Como instalar no iPhone"
+                      icone={Smartphone}
+                      disabled={ocupado}
+                      onPress={() => router.push("/instalar-iphone")}
+                    />
+                  )}
+                  <Acao
+                    texto="Termos de Uso"
+                    icone={FileText}
+                    disabled={ocupado}
+                    onPress={() => router.push("/termos")}
+                  />
                 </View>
               </View>
-              <Text style={styles.label}>Nome</Text>
-              <TextInput
-                accessibilityLabel="Nome"
-                style={[styles.input, errosCampos.nome && styles.inputError]}
-                value={nome}
-                onChangeText={(valor) => {
-                  setNome(valor);
-                  setErrosCampos((atuais) => ({ ...atuais, nome: undefined }));
-                  setAviso(undefined);
-                }}
-                autoComplete="name"
-                autoCapitalize="words"
-                editable={!ocupado}
-              />
-              {errosCampos.nome && (
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {errosCampos.nome}
-                </Text>
-              )}
 
-              <Text style={styles.label}>E-mail</Text>
-              <TextInput
-                accessibilityLabel="E-mail"
-                style={[styles.input, errosCampos.email && styles.inputError]}
-                value={email}
-                onChangeText={(valor) => {
-                  setEmail(valor);
-                  setErrosCampos((atuais) => ({
-                    ...atuais,
-                    email: undefined,
-                  }));
-                  setAviso(undefined);
-                }}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                keyboardType="email-address"
-                editable={!ocupado}
-                onSubmitEditing={() => void salvar()}
-              />
-              {errosCampos.email && (
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {errosCampos.email}
+              <View style={[ui.card, compacto && ui.cardSmall]}>
+                <Text accessibilityRole="header" style={ui.subtitle}>
+                  CONTA
                 </Text>
-              )}
+                <View style={ui.row}>
+                  <Acao
+                    texto={acaoAtiva === "sair" ? "Saindo…" : "Sair da conta"}
+                    icone={LogOut}
+                    carregando={acaoAtiva === "sair"}
+                    disabled={ocupado}
+                    onPress={() => void sairDaConta()}
+                  />
+                  <Acao
+                    texto="Excluir conta"
+                    icone={Trash2}
+                    variante="perigo"
+                    disabled={ocupado}
+                    onPress={() => setConfirmacaoAberta(true)}
+                  />
+                </View>
+              </View>
             </>
           )}
-
-          {erro && (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {erro}
-            </Text>
-          )}
-          {aviso && (
-            <Text accessibilityRole="alert" style={styles.aviso}>
-              {aviso}
-            </Text>
-          )}
-
-          {erro && !perfil && !carregando && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setErro(undefined);
-                setCarregando(true);
-                setTentativa((valor) => valor + 1);
-              }}
-              style={styles.button}
-            >
-              <RefreshCw color={Caldera.obsidian} size={18} />
-              <Text style={styles.buttonText}>Tentar novamente</Text>
-            </Pressable>
-          )}
-
-          {perfil && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{
-                disabled: ocupado || !alterado,
-                busy: ocupado,
-              }}
-              disabled={ocupado || !alterado}
-              onPress={() => void salvar()}
-              style={[
-                styles.button,
-                styles.primary,
-                (ocupado || !alterado) && styles.dimmed,
-              ]}
-            >
-              <Save color={Caldera.chalk} size={18} />
-              <Text style={[styles.buttonText, styles.primaryText]}>
-                Salvar alterações
-              </Text>
-            </Pressable>
-          )}
-
-          {perfil && Platform.OS === "web" && !webPushDisponivel() && (
-            <Text style={styles.aviso}>
-              Para receber notificações aqui, instale o app. No iPhone, toque em
-              Compartilhar e em Adicionar à Tela de Início.
-            </Text>
-          )}
-
-          {perfil && (Platform.OS !== "web" || webPushDisponivel()) && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{
-                disabled: pushAtivo || ativandoPush,
-                busy: ativandoPush,
-              }}
-              disabled={pushAtivo || ativandoPush}
-              onPress={() => void ativarPush()}
-              style={[
-                styles.button,
-                (pushAtivo || ativandoPush) && styles.dimmed,
-              ]}
-            >
-              {pushAtivo ? (
-                <BellRing color={Caldera.obsidian} size={18} />
-              ) : (
-                <Bell color={Caldera.obsidian} size={18} />
-              )}
-              <Text style={styles.buttonText}>
-                {pushAtivo ? "Notificações ativas" : "Ativar notificações"}
-              </Text>
-            </Pressable>
-          )}
-
-          <View style={styles.actions}>
-            {onVoltar && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: ocupado }}
-                disabled={ocupado}
-                onPress={onVoltar}
-                style={[styles.button, ocupado && styles.dimmed]}
-              >
-                <ArrowLeft color={Caldera.obsidian} size={18} />
-                <Text style={styles.buttonText}>Voltar</Text>
-              </Pressable>
-            )}
-            {perfil && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: ocupado }}
-                disabled={ocupado}
-                onPress={() => void sairDaConta()}
-                style={[styles.button, ocupado && styles.dimmed]}
-              >
-                <LogOut color={Caldera.obsidian} size={18} />
-                <Text style={styles.buttonText}>Sair da conta</Text>
-              </Pressable>
-            )}
-            {perfil && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: ocupado }}
-                disabled={ocupado}
-                onPress={() => setConfirmacaoAberta(true)}
-                style={[styles.button, styles.danger, ocupado && styles.dimmed]}
-              >
-                <Trash2 color="#a32316" size={18} />
-                <Text style={styles.dangerText}>Excluir conta</Text>
-              </Pressable>
-            )}
-          </View>
         </View>
-      </ScrollView>
+      </ScrollAtualizavel>
+
       <Modal
         animationType="fade"
         onRequestClose={() => {
@@ -456,38 +720,30 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
         transparent
         visible={confirmacaoAberta}
       >
-        <View style={styles.modalBackdrop}>
-          <View accessibilityViewIsModal style={styles.modalCard}>
+        <View style={ui.backdrop}>
+          <View accessibilityViewIsModal style={ui.modal}>
             <Text accessibilityRole="header" style={styles.modalTitle}>
-              Excluir sua conta?
+              EXCLUIR SUA CONTA?
             </Text>
-            <Text style={styles.description}>
-              Esta ação não pode ser desfeita. Se você for proprietário de uma
-              casa, exclua a casa antes.
+            <Text style={ui.text}>
+              Esta ação não pode ser desfeita. Se você for administrador de uma
+              casa, transfira a administração ou exclua a casa antes.
             </Text>
-            <View style={styles.actions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: ocupado }}
+            <View style={ui.row}>
+              <Acao
+                texto="Cancelar"
+                icone={X}
                 disabled={ocupado}
                 onPress={() => setConfirmacaoAberta(false)}
-                style={[styles.button, ocupado && styles.dimmed]}
-              >
-                <X color={Caldera.obsidian} size={18} />
-                <Text style={styles.buttonText}>Cancelar</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: ocupado, busy: ocupado }}
+              />
+              <Acao
+                texto={acaoAtiva === "excluir" ? "Excluindo…" : "Excluir conta"}
+                icone={Trash2}
+                variante="perigo"
+                carregando={acaoAtiva === "excluir"}
                 disabled={ocupado}
                 onPress={() => void confirmarExclusao()}
-                style={[styles.button, styles.danger, ocupado && styles.dimmed]}
-              >
-                <Trash2 color="#a32316" size={18} />
-                <Text style={styles.dangerText}>
-                  {ocupado ? "Excluindo…" : "Excluir conta"}
-                </Text>
-              </Pressable>
+              />
             </View>
           </View>
         </View>
@@ -497,74 +753,35 @@ export function PerfilUsuario({ onVoltar }: { onVoltar?: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.pumice },
-  page: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  content: { width: "100%", maxWidth: 480, alignSelf: "center", gap: 8 },
-  brand: {
-    color: Caldera.ember,
-    fontWeight: "800",
-    letterSpacing: 2,
-    marginBottom: 16,
-  },
-  title: {
-    color: Caldera.obsidian,
-    fontSize: 36,
-    fontWeight: "800",
-    marginBottom: 16,
-  },
-  photoRow: { flexDirection: "row", alignItems: "center", gap: 16 },
-  photoActions: { flex: 1, minWidth: 0, gap: 8 },
-  photoButton: { maxWidth: "100%", minHeight: 44, padding: 10 },
-  photoButtonText: { flexShrink: 1 },
-  label: { color: Caldera.obsidian, fontWeight: "600" },
-  input: {
-    backgroundColor: Caldera.chalk,
-    color: Caldera.obsidian,
-    borderWidth: 1,
-    borderColor: Caldera.pumice,
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-  },
-  inputError: { borderColor: "#a32316" },
-  error: { color: "#a32316", lineHeight: 22 },
-  aviso: { color: Caldera.obsidian, lineHeight: 22 },
-  description: { color: "#555", fontSize: 16, lineHeight: 24 },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 16 },
-  button: {
-    alignItems: "center",
-    alignSelf: "flex-start",
+  loadingBox: {
     flexDirection: "row",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: Caldera.obsidian,
-    borderRadius: 12,
-    padding: 16,
+    alignItems: "center",
+    gap: Spacing.three,
   },
-  buttonText: { color: Caldera.obsidian, fontWeight: "600" },
-  primary: {
-    backgroundColor: Caldera.ember,
+  noticeCard: {
+    borderWidth: 1.5,
     borderColor: Caldera.ember,
-    marginTop: 8,
   },
-  primaryText: { color: Caldera.chalk, fontWeight: "700" },
-  danger: { borderColor: "#a32316" },
-  dangerText: { color: "#a32316", fontWeight: "700" },
-  dimmed: { opacity: 0.6 },
-  modalBackdrop: {
+  photoRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: Spacing.three,
+  },
+  photoActions: {
     flex: 1,
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: "#0008",
+    minWidth: 180,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.two,
   },
-  modalCard: {
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-    gap: 20,
-    padding: 24,
-    borderRadius: 20,
-    backgroundColor: Caldera.limestone,
+  field: { gap: Spacing.two },
+  inputError: { borderColor: "#a32316" },
+  modalTitle: {
+    color: Caldera.obsidian,
+    fontFamily: CompactFont,
+    fontSize: 32,
+    lineHeight: 36,
+    letterSpacing: 0.64,
   },
-  modalTitle: { color: Caldera.obsidian, fontSize: 24, fontWeight: "800" },
 });

@@ -1,5 +1,13 @@
 from base64 import b64encode
-from pydantic import BaseModel, EmailStr, Field, field_validator, ConfigDict, PlainSerializer
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    PlainSerializer,
+    SecretStr,
+    field_validator,
+)
 from typing import Annotated, Optional
 from uuid import UUID
 from datetime import datetime
@@ -67,6 +75,17 @@ class RedefinirSenhaEntrada(BaseModel):
     @classmethod
     def validar_nova_senha(cls, senha: str) -> str:
         return _validar_senha(senha)
+
+
+class AlterarSenhaEntrada(BaseModel):
+    senha_atual: SecretStr
+    nova_senha: SecretStr
+
+    @field_validator("senha_atual", "nova_senha")
+    @classmethod
+    def validar_senhas(cls, senha: SecretStr) -> SecretStr:
+        _validar_senha(senha.get_secret_value())
+        return senha
 
 
 class UsuarioAtualizar(BaseModel):

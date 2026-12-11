@@ -1,4 +1,6 @@
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { useStore } from "zustand";
 
 import { CadastroScreen } from "@/components/cadastro";
 import { LoginScreen } from "@/components/login";
@@ -6,11 +8,26 @@ import { RecuperarSenhaScreen } from "@/components/recuperar-senha";
 import { RedefinirSenhaScreen } from "@/components/redefinir-senha";
 import { VerificacaoEmailScreen } from "@/components/verificacao-email";
 import type { DadosConta } from "@/services/autenticacao-api";
+import { sessao } from "@/services/sessao-store";
 
 export default function AutenticacaoScreen() {
-  const [cadastroAberto, setCadastroAberto] = useState(false);
+  const { modo } = useLocalSearchParams<{ modo?: string | string[] }>();
+  const modoParam = Array.isArray(modo) ? modo[0] : modo;
+  const convitePendente = useStore(sessao, (estado) => estado.convitePendente);
+  const [modoManual, setModoManual] = useState<{
+    param?: string;
+    cadastro: boolean;
+  }>();
+  const cadastroAberto =
+    modoManual && modoManual.param === modoParam
+      ? modoManual.cadastro
+      : modoParam === "cadastro";
   const [emailLogin, setEmailLogin] = useState("");
   const [mensagemCadastro, setMensagemCadastro] = useState<string>();
+
+  const avisoConvite = convitePendente
+    ? `Convite ${convitePendente} salvo. Após entrar na sua conta, você entrará direto na casa.`
+    : undefined;
   // Dados do cadastro ficam só em memória até o código ser confirmado.
   const [pendente, setPendente] = useState<{
     dados: DadosConta;
@@ -68,7 +85,7 @@ export default function AutenticacaoScreen() {
             "E-mail verificado e conta criada. Entre com seu e-mail e senha.",
           );
           setPendente(undefined);
-          setCadastroAberto(false);
+          setModoManual({ param: modoParam, cadastro: false });
         }}
       />
     );
@@ -77,10 +94,11 @@ export default function AutenticacaoScreen() {
   if (cadastroAberto) {
     return (
       <CadastroScreen
+        avisoConvite={avisoConvite}
         emailInicial={emailLogin}
         onVoltar={(email) => {
           setEmailLogin(email);
-          setCadastroAberto(false);
+          setModoManual({ param: modoParam, cadastro: false });
         }}
         onCodigoEnviado={(dados, token) => setPendente({ dados, token })}
       />
@@ -89,13 +107,14 @@ export default function AutenticacaoScreen() {
 
   return (
     <LoginScreen
+      avisoConvite={avisoConvite}
       emailInicial={emailLogin}
       mensagemCadastro={mensagemCadastro}
       onIniciarLogin={() => setMensagemCadastro(undefined)}
       onCriarConta={(email) => {
         setEmailLogin(email);
         setMensagemCadastro(undefined);
-        setCadastroAberto(true);
+        setModoManual({ param: modoParam, cadastro: true });
       }}
       onEsqueciSenha={(email) => {
         setEmailLogin(email);

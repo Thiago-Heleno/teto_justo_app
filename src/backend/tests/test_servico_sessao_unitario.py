@@ -119,3 +119,36 @@ def test_logout_limita_exclusao_ao_token_e_usuario(servico, consulta):
     consulta.delete.assert_called_once_with()
     assert consulta.eq.call_args_list[0].args == ("token", hash_token_sessao(token))
     assert consulta.eq.call_args_list[1].args == ("fk_usuario_id", str(usuario_id))
+
+
+def test_obter_usuario_por_token_nao_consulta_foto(servico, consulta):
+    usuario_id = str(uuid4())
+    consulta.execute.side_effect = [
+        SimpleNamespace(
+            data=[
+                {
+                    "fk_usuario_id": usuario_id,
+                    "expira_em": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
+                }
+            ]
+        ),
+        SimpleNamespace(
+            data=[
+                {
+                    "id": usuario_id,
+                    "nome": "Ana",
+                    "email": "ana@example.com",
+                    "telefone": None,
+                    "usuario_tipo": 0,
+                    "data_criacao": None,
+                }
+            ]
+        ),
+    ]
+
+    usuario = servico.obter_usuario_por_token("token-valido")
+
+    assert usuario is not None
+    assert usuario.foto is None
+    selecao_usuario = consulta.select.call_args_list[1].args[0]
+    assert "foto" not in selecao_usuario.split(",")

@@ -6,6 +6,7 @@ from schemas.usuario import UsuarioCriar, UsuarioAtualizar
 from services.autorizacao import ServicoAutorizacaoCasa
 from services.foto import foto_para_banco
 from services.pertencer import ServicoPertencer
+from services.sessao import hash_token_sessao
 
 
 class ServicoUsuario:
@@ -208,3 +209,54 @@ class ServicoUsuario:
         self.supabase.table("sessao").delete().eq(
             "fk_usuario_id", str(atualizado.data[0]["id"])
         ).execute()
+
+    def alterar_senha(
+        self,
+        id_usuario: UUID,
+        senha_atual: str,
+        nova_senha: str,
+        token_atual: str | None = None,
+    ) -> None:
+        id_str = str(id_usuario)
+        busca = (
+            self.supabase.table("usuario")
+            .select("id,senha_hash")
+            .eq("id", id_str)
+            .limit(1)
+            .execute()
+        )
+        if not busca.data:
+            raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+        hash_atual = busca.data[0].get("senha_hash")
+        try:
+            confere = isinstance(hash_atual, str) and bcrypt.checkpw(
+                senha_atual.encode("utf-8"),
+                hash_atual.encode("utf-8"),
+            )
+        except ValueError:
+            confere = False
+
+        if not confere:
+            raise HTTPException(status_code=400, detail="Senha atual incorreta.")
+        if nova_senha == senha_atual:
+            raise HTTPException(
+                status_code=400,
+                detail="A nova senha deve ser diferente da senha atual.",
+            )
+
+        atualizado = (
+            self.supabase.table("usuario")
+            .update({"senha_hash": self._hash_senha(nova_senha)})
+            .eq("id", id_str)
+            .execute()
+        )
+        if not atualizado.data:
+            raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+        consulta_sessoes = (
+            self.supabase.table("sessao").delete().eq("fk_usuario_id", id_str)
+        )
+        if token_atual:
+            consulta_sessoes = consulta_sessoes.neq("token", hash_token_sessao(token_atual))
+        consulta_sessoes.execute()

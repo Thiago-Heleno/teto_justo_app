@@ -95,7 +95,7 @@ def test_cria_configuracao_e_participantes_com_escritas_diretas(monkeypatch, fus
         def garantir_administrador_da_casa(self, *_args):
             return id_admin
 
-        def garantir_responsaveis_da_casa(self, *_args):
+        def garantir_responsaveis_da_casa(self, *_args, **_kwargs):
             return None
 
     monkeypatch.setattr(
@@ -569,3 +569,55 @@ def test_rodizio_antigo_processa_61_dias_locais_e_repara_lacunas_da_janela(monke
     registros_antes = deepcopy(banco.registros)
     assert servico._processar_configuracao(configuracao, instante) == 0
     assert banco.registros == registros_antes
+
+
+def test_rodizio_pula_morador_em_ferias_e_nao_apaga_quando_todos_estao_em_ferias():
+    banco = BancoFalso()
+    morador_a = str(uuid4())
+    morador_b = str(uuid4())
+    configuracao = {
+        "id": str(uuid4()),
+        "fk_casa_id": str(uuid4()),
+        "fk_usuario_id": morador_a,
+        "timezone": "UTC",
+        "nome": "Lavar louça",
+        "dificuldade": 1,
+        "pontuacao": 10,
+        "prazo_dias": 1,
+        "atraso_maximo": 1,
+        "modo_prazo": "intervalo",
+        "semana_ancora": "2026-10-14",
+        "dias_semana": [3],
+        "intervalo_semanas": 1,
+        "ativa": True,
+        "usar_roleta": False,
+    }
+    banco.registros["rotatividade"] = [configuracao]
+    banco.registros["rotatividade_participante"] = [
+        {"fk_rotatividade_id": configuracao["id"], "fk_usuario_id": morador_a, "ordem": 1},
+        {"fk_rotatividade_id": configuracao["id"], "fk_usuario_id": morador_b, "ordem": 2},
+    ]
+    banco.registros["pertencer"] = [
+        {
+            "fk_casa_id": configuracao["fk_casa_id"],
+            "fk_usuario_id": morador_a,
+            "ativo": True,
+            "em_ferias": True,
+        },
+        {
+            "fk_casa_id": configuracao["fk_casa_id"],
+            "fk_usuario_id": morador_b,
+            "ativo": True,
+            "em_ferias": False,
+        },
+    ]
+    servico = ServicoAgendamentoRotatividade(banco)
+    instante = datetime(2026, 10, 14, 12, tzinfo=timezone.utc)
+
+    assert servico._membros_elegiveis(configuracao) == (UUID(morador_b),)
+
+    # Quando todos os participantes ativos estão em férias, não deve apagar a rotatividade.
+    banco.registros["pertencer"][1]["em_ferias"] = True
+    assert servico._processar_configuracao(configuracao, instante) == 0
+    assert len(banco.registros["rotatividade"]) == 1
+    assert configuracao["ativa"] is True

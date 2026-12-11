@@ -1,4 +1,5 @@
 import { requisitar } from "./api.ts";
+import { extrairCodigoConvite } from "../utils/convite.ts";
 
 export type PoliticaReclamacao = "nenhuma" | "uma_reclamacao" | "votacao";
 
@@ -21,10 +22,47 @@ export type MoradorCasa = {
   nome: string;
   score: number;
   foto?: string | null;
+  em_ferias?: boolean;
+};
+
+export type RespostaModoFerias = {
+  fk_usuario_id: string;
+  fk_casa_id: string;
+  score: number;
+  em_ferias: boolean;
+  tarefas_abertas_em_andamento: number;
+  ocorrencias_redistribuidas: number;
 };
 
 export function listarMoradoresCasa(casaId: string, signal?: AbortSignal) {
   return requisitar<MoradorCasa[]>(`/casas/${casaId}/moradores`, signal);
+}
+
+export function atualizarModoFerias(
+  casaId: string,
+  usuarioId: string,
+  emFerias: boolean,
+  signal?: AbortSignal,
+) {
+  return requisitar<RespostaModoFerias>(
+    `/pertencer/${usuarioId}/${casaId}/ferias`,
+    signal,
+    {
+      method: "PATCH",
+      body: { em_ferias: emFerias },
+    },
+  );
+}
+
+export function transferirAdministradorCasa(
+  casaId: string,
+  novoAdministradorId: string,
+  signal?: AbortSignal,
+) {
+  return requisitar<Casa>(`/casas/${casaId}/administrador`, signal, {
+    method: "PATCH",
+    body: { novo_administrador_id: novoAdministradorId },
+  });
 }
 
 export function removerMoradorCasa(
@@ -37,7 +75,11 @@ export function removerMoradorCasa(
   });
 }
 
-export type ConviteCasa = { convite: string; expira_em: string };
+export type ConviteCasa = {
+  convite: string;
+  expira_em: string;
+  link?: string | null;
+};
 
 export function criarConviteCasa(casaId: string, signal?: AbortSignal) {
   return requisitar<ConviteCasa>(`/casas/${casaId}/convites`, signal, {
@@ -59,12 +101,32 @@ export function criarCasa(dados: CasaCriar, signal?: AbortSignal) {
 export function entrarCasa(convite: string, signal?: AbortSignal) {
   return requisitar<Casa>("/casas/entrar", signal, {
     method: "POST",
-    body: { convite: convite.trim() },
+    body: { convite: extrairCodigoConvite(convite) },
   });
 }
 
-export function sairDaCasa(casaId: string, signal?: AbortSignal) {
-  return requisitar<void>(`/casas/${casaId}/sair`, signal, {
+export type OpcoesSaidaCasa = {
+  signal?: AbortSignal;
+  novoAdministradorId?: string | null;
+};
+
+export function sairDaCasa(
+  casaId: string,
+  opcoesOuSignal?: AbortSignal | OpcoesSaidaCasa,
+) {
+  const ehSignal =
+    opcoesOuSignal &&
+    typeof opcoesOuSignal === "object" &&
+    "aborted" in opcoesOuSignal;
+  const signal = ehSignal ? opcoesOuSignal : opcoesOuSignal?.signal;
+  const novoAdministradorId = ehSignal
+    ? undefined
+    : opcoesOuSignal?.novoAdministradorId?.trim();
+  const caminho = novoAdministradorId
+    ? `/casas/${casaId}/sair?novo_administrador_id=${encodeURIComponent(novoAdministradorId)}`
+    : `/casas/${casaId}/sair`;
+
+  return requisitar<void>(caminho, signal, {
     method: "DELETE",
   });
 }

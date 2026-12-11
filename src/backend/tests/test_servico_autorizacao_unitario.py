@@ -155,3 +155,58 @@ def test_sorteio_considera_administrador_e_apenas_vinculos_ativos(servico, consu
     assert resultado == sorted([administrador, morador_ativo])
     consulta.in_.assert_called_once_with("fk_casa_id", [str(casa)])
     consulta.eq.assert_called_once_with("ativo", True)
+
+
+def test_elegiveis_exclui_moradores_e_administrador_em_ferias(servico, consulta):
+    casa = uuid4()
+    administrador = str(uuid4())
+    disponivel = str(uuid4())
+    em_ferias = str(uuid4())
+    consulta.in_.return_value = consulta
+    consulta.order.return_value = consulta
+    consulta.range.return_value = consulta
+    consulta.execute.return_value = SimpleNamespace(
+        data=[
+            {"fk_usuario_id": disponivel, "em_ferias": False},
+            {"fk_usuario_id": em_ferias, "em_ferias": True},
+            {"fk_usuario_id": administrador, "em_ferias": True},
+        ]
+    )
+
+    assert servico.listar_responsaveis_elegiveis(casa, administrador) == [disponivel]
+    assert servico.listar_responsaveis_elegiveis(
+        casa, administrador, excluir_ferias=False
+    ) == sorted([administrador, disponivel, em_ferias])
+
+
+def test_garantir_responsaveis_rejeita_em_ferias_exceto_permitidos(servico, consulta):
+    casa = uuid4()
+    admin = str(uuid4())
+    ferias = str(uuid4())
+    consulta.execute.side_effect = [
+        SimpleNamespace(data=[{"fk_usuario_id": admin}]),
+        SimpleNamespace(
+            data=[
+                {"fk_usuario_id": admin, "em_ferias": False},
+                {"fk_usuario_id": ferias, "em_ferias": True},
+            ]
+        ),
+        SimpleNamespace(data=[{"fk_usuario_id": admin}]),
+        SimpleNamespace(
+            data=[
+                {"fk_usuario_id": admin, "em_ferias": False},
+                {"fk_usuario_id": ferias, "em_ferias": True},
+            ]
+        ),
+    ]
+
+    with pytest.raises(HTTPException) as erro:
+        servico.garantir_responsaveis_da_casa(casa, [ferias], excluir_ferias=True)
+    assert erro.value.status_code == 422
+
+    servico.garantir_responsaveis_da_casa(
+        casa,
+        [ferias],
+        excluir_ferias=True,
+        permitir_ids_em_ferias={ferias},
+    )

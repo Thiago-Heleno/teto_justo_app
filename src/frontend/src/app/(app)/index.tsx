@@ -14,7 +14,6 @@ import {
 import { useCallback, useRef, useState } from "react";
 import {
   Modal,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -28,17 +27,22 @@ import { ConvidarMorador } from "@/components/convidar-morador";
 import { DetalhesCasa } from "@/components/detalhes-casa";
 import { MotionPressable } from "@/components/motion-pressable";
 import { MoradoresCasa } from "@/components/moradores-casa";
+import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
 import { Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import { sair } from "@/services/autenticacao-api";
-import { sairDaCasa } from "@/services/casas-api";
+import {
+  excluirCasa,
+  sairDaCasa,
+  type MoradorCasa,
+} from "@/services/casas-api";
 import {
   limparCasaAposSaida,
   sessao,
   trocarCasa,
 } from "@/services/sessao-store";
 import { carregarUsuarioAtual } from "@/services/tarefas-api";
-import { uriFoto } from "@/utils/foto";
+import { chaveFoto, uriFoto } from "@/utils/foto";
 
 export default function HomeScreen() {
   const { width, fontScale } = useWindowDimensions();
@@ -58,11 +62,24 @@ export default function HomeScreen() {
   const [saindo, setSaindo] = useState(false);
   const [saindoDaCasa, setSaindoDaCasa] = useState(false);
   const [detalhesAbertos, setDetalhesAbertos] = useState(false);
+  const [versaoAtualizacao, setVersaoAtualizacao] = useState(0);
+  const [moradoresCasa, setMoradoresCasa] = useState<MoradorCasa[] | null>(
+    null,
+  );
+  const [sucessorSelecionado, setSucessorSelecionado] = useState<string | null>(
+    null,
+  );
   const envioEmAndamento = useRef(false);
   const ocupado = saindo || saindoDaCasa;
-  const podeSairDaCasa = Boolean(
-    casa && usuarioId && usuarioId !== casa.fk_usuario_id,
+  const ehAdmin = Boolean(
+    casa && usuarioId && usuarioId === casa.fk_usuario_id,
   );
+  const podeSairDaCasa = Boolean(casa && usuarioId);
+  const outrosMoradores = (moradoresCasa ?? []).filter(
+    (morador) => morador.id !== usuarioId,
+  );
+  const adminUnicoMorador =
+    ehAdmin && moradoresCasa !== null && outrosMoradores.length === 0;
 
   useFocusEffect(
     useCallback(() => {
@@ -105,13 +122,23 @@ export default function HomeScreen() {
 
   async function confirmarSaidaDaCasa() {
     if (envioEmAndamento.current || !casa || !podeSairDaCasa) return;
+    if (ehAdmin && !adminUnicoMorador && !sucessorSelecionado) return;
     const token = sessao.getState().token;
     if (!token) return;
     envioEmAndamento.current = true;
     setSaindoDaCasa(true);
     setErro(undefined);
     try {
-      await sairDaCasa(casa.id);
+      if (adminUnicoMorador) {
+        await excluirCasa(casa.id);
+      } else {
+        await sairDaCasa(
+          casa.id,
+          ehAdmin && sucessorSelecionado
+            ? { novoAdministradorId: sucessorSelecionado }
+            : undefined,
+        );
+      }
       await limparCasaAposSaida(casa.id, token);
     } catch (falha) {
       if (falha instanceof ErroApi && falha.status === 404) {
@@ -136,12 +163,18 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <ScrollView
+      <ScrollAtualizavel
+        onAtualizar={() => {
+          setTentativaIdentidade((valor) => valor + 1);
+          setVersaoAtualizacao((valor) => valor + 1);
+        }}
         contentContainerStyle={[styles.page, telaPequena && styles.pageSmall]}
       >
         <View style={styles.content}>
           <View style={[styles.hero, telaPequena && styles.heroSmall]}>
-            <View style={styles.heroCopy}>
+            <View
+              style={[styles.heroCopy, telaPequena && styles.heroCopySmall]}
+            >
               <Text
                 accessibilityRole="header"
                 style={[styles.title, telaPequena && styles.titleSmall]}
@@ -153,11 +186,17 @@ export default function HomeScreen() {
               </Text>
             </View>
             {casa && (
-              <View style={[styles.houseCard, telaPequena && styles.cardSmall]}>
+              <View
+                style={[
+                  styles.houseCard,
+                  telaPequena && styles.houseCardSmall,
+                  telaPequena && styles.cardSmall,
+                ]}
+              >
                 {fotoCasa && fotoCasa !== fotoComErro && (
                   <>
                     <Image
-                      key={fotoCasa}
+                      key={chaveFoto(fotoCasa)}
                       accessible={false}
                       contentFit="cover"
                       source={{ uri: fotoCasa }}
@@ -280,6 +319,8 @@ export default function HomeScreen() {
               key={`moradores-${casa.id}`}
               casa={casa}
               usuarioId={usuarioId}
+              versaoAtualizacao={versaoAtualizacao}
+              onMoradoresCarregados={setMoradoresCasa}
             />
           )}
 
@@ -368,7 +409,14 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ disabled: ocupado, busy: saindoDaCasa }}
                   disabled={ocupado}
-                  onPress={() => setConfirmacaoAberta(true)}
+                  onPress={() => {
+                    setSucessorSelecionado(
+                      outrosMoradores.length === 1
+                        ? outrosMoradores[0].id
+                        : null,
+                    );
+                    setConfirmacaoAberta(true);
+                  }}
                   style={[
                     styles.button,
                     estiloAcao,
@@ -394,7 +442,7 @@ export default function HomeScreen() {
             </View>
           </View>
         </View>
-      </ScrollView>
+      </ScrollAtualizavel>
       <Modal
         animationType="fade"
         onRequestClose={() => {
@@ -406,12 +454,54 @@ export default function HomeScreen() {
         <View style={styles.modalBackdrop}>
           <View accessibilityViewIsModal style={styles.modalCard}>
             <Text accessibilityRole="header" style={styles.modalTitle}>
-              SAIR DESTA CASA?
+              {adminUnicoMorador ? "EXCLUIR CASA E SAIR?" : "SAIR DESTA CASA?"}
             </Text>
-            <Text style={styles.body}>
-              Você perderá o acesso às tarefas desta casa. Para voltar, será
-              necessário receber um novo convite.
-            </Text>
+            {ehAdmin && moradoresCasa === null ? (
+              <Text style={styles.body}>
+                Carregando os moradores para verificar a administração da casa…
+              </Text>
+            ) : adminUnicoMorador ? (
+              <Text style={styles.body}>
+                Você é o único morador desta casa. Ao sair, a casa e os dados
+                vinculados serão excluídos permanentemente.
+              </Text>
+            ) : ehAdmin ? (
+              <>
+                <Text style={styles.body}>
+                  Como administrador, escolha quem assumirá a administração da
+                  casa antes da sua saída:
+                </Text>
+                <View style={styles.successorList}>
+                  {outrosMoradores.map((morador) => {
+                    const selecionado = sucessorSelecionado === morador.id;
+                    return (
+                      <MotionPressable
+                        key={morador.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selecionado }}
+                        disabled={ocupado}
+                        onPress={() => setSucessorSelecionado(morador.id)}
+                        style={[
+                          styles.successorOption,
+                          selecionado && styles.successorSelected,
+                        ]}
+                      >
+                        <Text style={styles.buttonText}>
+                          {morador.em_ferias
+                            ? `${morador.nome} (Em férias)`
+                            : morador.nome}
+                        </Text>
+                      </MotionPressable>
+                    );
+                  })}
+                </View>
+              </>
+            ) : (
+              <Text style={styles.body}>
+                Você perderá o acesso às tarefas desta casa. Para voltar, será
+                necessário receber um novo convite.
+              </Text>
+            )}
             <View style={styles.modalActions}>
               <MotionPressable
                 accessibilityRole="button"
@@ -422,21 +512,41 @@ export default function HomeScreen() {
               >
                 <Text style={styles.buttonText}>Cancelar</Text>
               </MotionPressable>
-              <MotionPressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: ocupado, busy: saindoDaCasa }}
-                disabled={ocupado}
-                onPress={() => void confirmarSaidaDaCasa()}
-                style={[
-                  styles.button,
-                  styles.primaryButton,
-                  ocupado && styles.disabled,
-                ]}
-              >
-                <Text style={styles.buttonText}>
-                  {saindoDaCasa ? "Saindo…" : "Sair desta casa"}
-                </Text>
-              </MotionPressable>
+              {!(ehAdmin && moradoresCasa === null) && (
+                <MotionPressable
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled:
+                      ocupado ||
+                      (ehAdmin && !adminUnicoMorador && !sucessorSelecionado),
+                    busy: saindoDaCasa,
+                  }}
+                  disabled={
+                    ocupado ||
+                    (ehAdmin && !adminUnicoMorador && !sucessorSelecionado)
+                  }
+                  onPress={() => void confirmarSaidaDaCasa()}
+                  style={[
+                    styles.button,
+                    styles.primaryButton,
+                    (ocupado ||
+                      (ehAdmin &&
+                        !adminUnicoMorador &&
+                        !sucessorSelecionado)) &&
+                      styles.disabled,
+                  ]}
+                >
+                  <Text style={styles.buttonText}>
+                    {saindoDaCasa
+                      ? "Processando…"
+                      : adminUnicoMorador
+                        ? "Excluir casa e sair"
+                        : ehAdmin
+                          ? "Transferir e sair"
+                          : "Sair desta casa"}
+                  </Text>
+                </MotionPressable>
+              )}
             </View>
           </View>
         </View>
@@ -472,6 +582,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Spacing.three,
   },
+  heroCopySmall: {
+    flexGrow: 0,
+    flexBasis: "auto",
+  },
   title: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -497,6 +611,23 @@ const styles = StyleSheet.create({
     backgroundColor: Caldera.ember,
     padding: Spacing.five,
     gap: Spacing.three,
+  },
+  houseCardSmall: {
+    flexGrow: 0,
+    flexBasis: "auto",
+  },
+  successorList: { gap: Spacing.two },
+  successorOption: {
+    borderWidth: 1.5,
+    borderColor: Caldera.obsidian,
+    borderRadius: 16,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 12,
+    backgroundColor: Caldera.pumice,
+  },
+  successorSelected: {
+    backgroundColor: Caldera.ember,
+    borderColor: Caldera.ember,
   },
   housePhotoShade: {
     ...StyleSheet.absoluteFill,

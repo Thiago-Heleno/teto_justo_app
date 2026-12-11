@@ -2,8 +2,8 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { Caldera } from "@/constants/theme";
-import { uriFoto } from "@/utils/foto";
+import { BodyFont, Caldera } from "@/constants/theme";
+import { chaveFoto, uriFoto } from "@/utils/foto";
 
 type Props = {
   nome: string;
@@ -29,7 +29,7 @@ export function Avatar({ nome, foto, tamanho }: Props) {
     >
       {uri && uri !== fotoComErro ? (
         <Image
-          key={uri}
+          key={chaveFoto(uri)}
           source={{ uri }}
           contentFit="cover"
           onError={() => setFotoComErro(uri)}
@@ -68,7 +68,11 @@ const styles = StyleSheet.create({
   },
   lista: { marginLeft: -6, borderWidth: 2, borderColor: Caldera.limestone },
   selecao: { backgroundColor: Caldera.limestone },
-  iniciais: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  iniciais: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.medium,
+    fontSize: 14,
+  },
   textoLista: { fontSize: 11 },
   textoSelecao: { lineHeight: 20 },
   textoPerfil: { fontSize: 24 },

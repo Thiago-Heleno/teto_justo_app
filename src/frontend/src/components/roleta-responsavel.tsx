@@ -21,11 +21,11 @@ import Svg, { Circle, G, Path, Text as SvgText } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { MotionPressable } from "@/components/motion-pressable";
-import { Caldera, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, Spacing } from "@/constants/theme";
 import { listarMoradoresCasa } from "@/services/casas-api";
 import { anguloGiroRoleta, rotulosRoleta } from "@/utils/roleta";
 
-type Candidato = { id: string; nome: string };
+type Candidato = { id: string; nome: string; em_ferias?: boolean };
 
 export type ResultadoRoleta = {
   casaId: string;
@@ -78,10 +78,18 @@ export function RoletaResponsavel({
   const [listaAtualizada, setListaAtualizada] = useState<
     readonly Candidato[] | null
   >();
-  const moradoresDaCasa = listaAtualizada ?? candidatos;
+  const moradoresDaCasa = (listaAtualizada ?? candidatos).filter(
+    (morador) => !morador.em_ferias || morador.id === sorteadoId,
+  );
+  const administradorAtivo =
+    administrador &&
+    (!administrador.em_ferias || administrador.id === sorteadoId)
+      ? administrador
+      : undefined;
   const moradores =
-    administrador && !moradoresDaCasa.some(({ id }) => id === administrador.id)
-      ? [...moradoresDaCasa, administrador]
+    administradorAtivo &&
+    !moradoresDaCasa.some(({ id }) => id === administradorAtivo.id)
+      ? [...moradoresDaCasa, administradorAtivo]
       : moradoresDaCasa;
   const indice = moradores.findIndex(({ id }) => id === sorteadoId);
   const nomeSorteado =
@@ -260,8 +268,7 @@ export function RoletaResponsavel({
                             : Caldera.obsidian
                         }
                         fontSize={12}
-                        fontFamily="sans-serif"
-                        fontWeight="bold"
+                        fontFamily={BodyFont.bold}
                       >
                         {rotulos.at(indiceFatia)?.primeiro}
                       </SvgText>

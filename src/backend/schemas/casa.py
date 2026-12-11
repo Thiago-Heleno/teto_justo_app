@@ -70,6 +70,13 @@ class EntrarCasaPedido(BaseModel):
 class CasaConviteResposta(BaseModel):
     convite: str
     expira_em: datetime
+    link: Optional[str] = None
+
+
+class CasaTransferirAdmin(BaseModel):
+    novo_administrador_id: UUID
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class ErroCasaResposta(BaseModel):
@@ -83,6 +90,7 @@ class MoradorResposta(BaseModel):
     telefone: Optional[int] = None
     foto: Optional[FotoPerfilResposta] = None
     score: int
+    em_ferias: bool = False
 
 
 class MoradorPlacarResposta(BaseModel):
