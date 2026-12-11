@@ -5,6 +5,7 @@ import {
   filtrarTarefas,
   formatarPrazo,
   ordenarTarefas,
+  rotuloContagemResultados,
 } from "../src/utils/filtros-tarefa.ts";
 
 const agora = new Date("2026-09-20T12:00:00-03:00");
@@ -246,3 +247,22 @@ for (const prazo of ["hoje", "sete_dias"]) {
     );
   });
 }
+
+test("rotuloContagemResultados usa singular para 1 resultado e plural para os demais", () => {
+  assert.equal(rotuloContagemResultados(1, 1), "Exibindo 1 de 1 resultado");
+  assert.equal(rotuloContagemResultados(0, 0), "Exibindo 0 de 0 resultados");
+  assert.equal(rotuloContagemResultados(2, 5), "Exibindo 2 de 5 resultados");
+});
+
+test("filtrarTarefas e ordenarTarefas com 1 unica tarefa retornam a tarefa com filtro Todas", () => {
+  const unica = [tarefas[1]];
+  const filtradas = filtrarTarefas(
+    unica,
+    { estado: "todos", responsavel: "todos", prazo: "todos" },
+    agora,
+  );
+  assert.deepEqual(
+    ordenarTarefas(filtradas, "todos").map(({ id }) => id),
+    ["semana"],
+  );
+});

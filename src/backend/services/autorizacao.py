@@ -149,24 +149,39 @@ class ServicoAutorizacaoCasa:
         return id_administrador
 
     def listar_responsaveis_elegiveis(
-        self, id_casa: UUID | str, id_administrador: UUID | str
+        self,
+        id_casa: UUID | str,
+        id_administrador: UUID | str,
+        excluir_ferias: bool = True,
     ) -> list[str]:
         moradores = self.registros_por_ids(
             "pertencer",
             "fk_casa_id",
             [str(id_casa)],
-            "fk_usuario_id",
+            "fk_usuario_id,em_ferias",
             ("fk_usuario_id",),
             ativo=True,
         )
-        return sorted(
-            {str(id_administrador)} | {str(morador["fk_usuario_id"]) for morador in moradores}
+        admin_em_ferias = any(
+            str(morador["fk_usuario_id"]) == str(id_administrador)
+            and bool(morador.get("em_ferias", False))
+            for morador in moradores
         )
+        elegiveis = {
+            str(morador["fk_usuario_id"])
+            for morador in moradores
+            if not (excluir_ferias and bool(morador.get("em_ferias", False)))
+        }
+        if not (excluir_ferias and admin_em_ferias):
+            elegiveis.add(str(id_administrador))
+        return sorted(elegiveis)
 
     def garantir_responsaveis_da_casa(
         self,
         id_casa: UUID | str,
         ids_usuarios: list[UUID | str],
+        excluir_ferias: bool = True,
+        permitir_ids_em_ferias: set[str] | None = None,
     ) -> None:
         ids = [str(id_usuario) for id_usuario in ids_usuarios]
         if len(set(ids)) != len(ids):
@@ -187,7 +202,7 @@ class ServicoAutorizacaoCasa:
 
         resposta_pertencer = (
             self.supabase.table("pertencer")
-            .select("fk_usuario_id")
+            .select("fk_usuario_id,em_ferias")
             .eq("fk_casa_id", str(id_casa))
             .eq("ativo", True)
             .execute()
@@ -200,3 +215,16 @@ class ServicoAutorizacaoCasa:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Um ou mais responsáveis não pertencem a esta casa.",
             )
+
+        if excluir_ferias:
+            permitidos = permitir_ids_em_ferias or set()
+            em_ferias = {
+                str(registro["fk_usuario_id"])
+                for registro in resposta_pertencer.data
+                if bool(registro.get("em_ferias", False))
+            }
+            if any(id_usuario in em_ferias and id_usuario not in permitidos for id_usuario in ids):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="Não é possível atribuir tarefas a moradores em modo férias.",
+                )

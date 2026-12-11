@@ -34,30 +34,28 @@ export const Caldera = {
   chalk: "#ffffff",
 } as const;
 
-export const CompactFont =
-  Platform.select({
-    ios: "Arial Narrow",
-    android: "sans-serif-condensed",
-    web: "Impact, 'Arial Narrow', sans-serif",
-  }) ?? "sans-serif";
+export const CompactFont = "BarlowCondensed_700Bold";
+
+export const BodyFont = {
+  regular: "Inter_400Regular",
+  medium: "Inter_500Medium",
+  semibold: "Inter_600SemiBold",
+  bold: "Inter_700Bold",
+} as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
+    sans: BodyFont.regular,
     serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: "ui-monospace",
   },
   default: {
-    sans: "normal",
+    sans: BodyFont.regular,
     serif: "serif",
-    rounded: "normal",
+    rounded: BodyFont.regular,
     mono: "monospace",
   },
   web: {

@@ -1588,3 +1588,46 @@ def test_reinicio_falhando_ou_desatualizado_nao_altera_tarefa_nem_propaga_erro(c
     banco.table.side_effect = RuntimeError(detalhe_privado)
     ServicoNotificacao(banco).reiniciar_aviso_inicio(tarefa)
     assert detalhe_privado not in caplog.text
+
+
+def test_notificar_tarefa_ignora_morador_em_ferias(dispositivo, expo):
+    ferias_id, ativo_id = uuid4(), uuid4()
+    casa_id = str(uuid4())
+    tarefa = {
+        "id": str(uuid4()),
+        "fk_casa_id": casa_id,
+        "fk_usuario_id": str(ativo_id),
+    }
+    disp_ferias = dispositivo(ferias_id)
+    disp_ativo = dispositivo(ativo_id)
+    banco = SupabaseEmMemoria(
+        {
+            "casa": [{"id": casa_id, "fk_usuario_id": str(ativo_id)}],
+            "pertencer": [
+                {
+                    "fk_casa_id": casa_id,
+                    "fk_usuario_id": str(ferias_id),
+                    "ativo": True,
+                    "em_ferias": True,
+                },
+                {
+                    "fk_casa_id": casa_id,
+                    "fk_usuario_id": str(ativo_id),
+                    "ativo": True,
+                    "em_ferias": False,
+                },
+            ],
+            "atribuida": [
+                {"fk_tarefa_id": tarefa["id"], "fk_usuario_id": str(ferias_id)},
+                {"fk_tarefa_id": tarefa["id"], "fk_usuario_id": str(ativo_id)},
+            ],
+            "dispositivo_push": [disp_ferias, disp_ativo],
+        }
+    )
+    expo.side_effect = None
+    expo.return_value = resposta_expo({"data": [{"status": "ok", "id": str(uuid4())}]})
+
+    ServicoNotificacao(banco).notificar_tarefa("tarefa_atribuida", tarefa)
+
+    expo.assert_called_once()
+    assert [item["to"] for item in expo.call_args.kwargs["json"]] == [disp_ativo["token"]]

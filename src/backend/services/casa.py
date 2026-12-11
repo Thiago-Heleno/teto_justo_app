@@ -194,8 +194,35 @@ class ServicoCasa:
             id_casa,
             id_usuario_atual,
         )
+        casa_id = str(id_casa)
+        rotatividades = (
+            self.supabase.table("rotatividade")
+            .select("id")
+            .eq("fk_casa_id", casa_id)
+            .execute()
+        ).data or []
+        ids_rotatividades = [
+            str(registro["id"]) for registro in rotatividades if registro.get("id")
+        ]
+
+        self.supabase.table("score_event").delete().eq("fk_casa_id", casa_id).execute()
+        self.supabase.table("tarefa").delete().eq("fk_casa_id", casa_id).execute()
+        if ids_rotatividades:
+            (
+                self.supabase.table("rotatividade_participante")
+                .delete()
+                .in_("fk_rotatividade_id", ids_rotatividades)
+                .execute()
+            )
+        self.supabase.table("rotatividade").delete().eq("fk_casa_id", casa_id).execute()
+        self.supabase.table("multa_casa").delete().eq("fk_casa_id", casa_id).execute()
+        self.supabase.table("regra_casa").delete().eq("fk_casa_id", casa_id).execute()
+        self.supabase.table("lista_compra").delete().eq("fk_casa_id", casa_id).execute()
+        self.supabase.table("convite_casa").delete().eq("fk_casa_id", casa_id).execute()
+        self.supabase.table("pertencer").delete().eq("fk_casa_id", casa_id).execute()
+
         try:
-            resposta = self.supabase.table("casa").delete().eq("id", str(id_casa)).execute()
+            resposta = self.supabase.table("casa").delete().eq("id", casa_id).execute()
         except APIError as erro:
             if erro.code == "23503":
                 raise HTTPException(
@@ -212,12 +239,52 @@ class ServicoCasa:
 
         return True
 
+    def transferir_administrador(
+        self,
+        id_casa: UUID,
+        id_usuario_atual: UUID,
+        novo_administrador_id: UUID,
+    ):
+        ServicoAutorizacaoCasa(self.supabase).garantir_administrador_da_casa(
+            id_casa,
+            id_usuario_atual,
+        )
+        if str(novo_administrador_id) == str(id_usuario_atual):
+            raise HTTPException(
+                status_code=422,
+                detail="Você já é o administrador desta casa.",
+            )
+
+        if not self._vinculo_ativo(id_casa, novo_administrador_id):
+            raise HTTPException(
+                status_code=422,
+                detail="O novo administrador precisa ser um morador ativo da casa.",
+            )
+
+        if not self._vinculo_ativo(id_casa, id_usuario_atual):
+            ServicoPertencer(self.supabase).criar_pertencer(
+                PertencerCriar(fk_usuario_id=id_usuario_atual, fk_casa_id=id_casa)
+            )
+
+        resposta = (
+            self.supabase.table("casa")
+            .update({"fk_usuario_id": str(novo_administrador_id)})
+            .eq("id", str(id_casa))
+            .execute()
+        )
+        if not resposta.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Casa não encontrada.",
+            )
+        return self._montar_resposta(resposta.data[0])
+
     def listar_moradores(self, id_casa: UUID):
         self._buscar_casa_bruta(id_casa)
 
         resposta_pertencer = (
             self.supabase.table("pertencer")
-            .select("fk_usuario_id, score")
+            .select("fk_usuario_id, score, em_ferias")
             .eq("fk_casa_id", str(id_casa))
             .eq("ativo", True)
             .execute()
@@ -226,18 +293,22 @@ class ServicoCasa:
         if not resposta_pertencer.data:
             return []
 
-        scores_por_usuario = {
-            registro["fk_usuario_id"]: registro["score"] for registro in resposta_pertencer.data
+        vinculos_por_usuario = {
+            registro["fk_usuario_id"]: registro for registro in resposta_pertencer.data
         }
 
         resposta_usuarios = (
             self.supabase.table("usuario")
             .select("id, nome, email, telefone, foto")
-            .in_("id", list(scores_por_usuario.keys()))
+            .in_("id", list(vinculos_por_usuario.keys()))
             .execute()
         )
 
         return [
-            {**usuario, "score": scores_por_usuario[usuario["id"]]}
+            {
+                **usuario,
+                "score": vinculos_por_usuario[usuario["id"]]["score"],
+                "em_ferias": bool(vinculos_por_usuario[usuario["id"]].get("em_ferias", False)),
+            }
             for usuario in resposta_usuarios.data
         ]

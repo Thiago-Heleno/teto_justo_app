@@ -1,36 +1,63 @@
 import { Check, X, type LucideIcon } from "lucide-react-native";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Modal,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { MotionPressable } from "@/components/motion-pressable";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 
 export function Acao({
   texto,
   icone: Icone,
   onPress,
   disabled = false,
+  carregando = false,
   variante = "secundaria",
+  estilo,
 }: {
   texto: string;
   icone?: LucideIcon;
   onPress: () => void;
   disabled?: boolean;
-  variante?: "primaria" | "secundaria";
+  carregando?: boolean;
+  variante?: "primaria" | "secundaria" | "perigo";
+  estilo?: StyleProp<ViewStyle>;
 }) {
+  const desabilitado = disabled || carregando;
+  const corConteudo = variante === "perigo" ? "#a32316" : Caldera.obsidian;
   return (
     <MotionPressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: desabilitado, busy: carregando }}
+      disabled={desabilitado}
       onPress={onPress}
       style={StyleSheet.flatten([
         styles.button,
         variante === "primaria" && styles.primaryButton,
-        disabled && { opacity: 0.5 },
+        variante === "perigo" && styles.dangerButton,
+        desabilitado && { opacity: 0.5 },
+        estilo,
       ])}
     >
-      {Icone && <Icone color={Caldera.obsidian} size={18} />}
-      <Text style={styles.buttonText}>{texto}</Text>
+      {carregando ? (
+        <ActivityIndicator size="small" color={corConteudo} />
+      ) : (
+        Icone && <Icone color={corConteudo} size={18} />
+      )}
+      <Text
+        style={[
+          styles.buttonText,
+          variante === "perigo" && styles.dangerButtonText,
+        ]}
+      >
+        {texto}
+      </Text>
     </MotionPressable>
   );
 }
@@ -68,6 +95,8 @@ export function ConfirmarAcao({
               icone={Check}
               texto={ocupado ? "Aguarde…" : "Confirmar"}
               disabled={ocupado}
+              carregando={ocupado}
+              variante="primaria"
               onPress={onConfirmar}
             />
           </View>
@@ -106,8 +135,8 @@ export const styles = StyleSheet.create({
   },
   eyebrow: {
     color: Caldera.ember,
+    fontFamily: BodyFont.medium,
     fontSize: 14,
-    fontWeight: "500",
   },
   title: {
     fontFamily: CompactFont,
@@ -127,13 +156,26 @@ export const styles = StyleSheet.create({
     lineHeight: 32,
     color: Caldera.obsidian,
   },
-  text: { fontSize: 16, lineHeight: 24, color: Caldera.obsidian },
-  label: { fontSize: 16, fontWeight: "700", color: Caldera.obsidian },
+  text: {
+    fontFamily: BodyFont.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    color: Caldera.obsidian,
+  },
+  label: {
+    fontFamily: BodyFont.semibold,
+    fontSize: 16,
+    color: Caldera.obsidian,
+  },
   card: {
     borderRadius: 32,
     padding: Spacing.four,
     gap: Spacing.three,
     backgroundColor: Caldera.limestone,
+  },
+  cardSmall: {
+    borderRadius: 24,
+    padding: Spacing.three,
   },
   row: {
     flexDirection: "row",
@@ -148,6 +190,7 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     color: Caldera.obsidian,
+    fontFamily: BodyFont.regular,
     fontSize: 16,
   },
   button: {
@@ -165,8 +208,20 @@ export const styles = StyleSheet.create({
     backgroundColor: Caldera.ember,
     borderColor: Caldera.ember,
   },
-  buttonText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
-  error: { color: "#a32316", fontSize: 16 },
+  dangerButton: {
+    borderColor: "#a32316",
+  },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.medium,
+    fontSize: 16,
+    flexShrink: 1,
+  },
+  dangerButtonText: {
+    color: "#a32316",
+    fontFamily: BodyFont.semibold,
+  },
+  error: { color: "#a32316", fontFamily: BodyFont.medium, fontSize: 16 },
   backdrop: {
     flex: 1,
     backgroundColor: "#0008",

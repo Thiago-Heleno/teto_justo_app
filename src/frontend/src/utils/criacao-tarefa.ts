@@ -42,6 +42,12 @@ export type ErrosCriacao = Partial<
   >
 >;
 
+export function moradoresAtivosParaTarefa<
+  T extends { id: string; em_ferias?: boolean },
+>(moradores: T[]): T[] {
+  return moradores.filter((morador) => !morador.em_ferias);
+}
+
 export function explicarPrazoTarefa(
   modoPrazo: ModoPrazo,
   dias: PrazoDias | null,
@@ -59,7 +65,7 @@ export function explicarPrazoTarefa(
 
 export function prepararTarefa(
   formulario: FormularioTarefa,
-  moradores: { id: string }[],
+  moradores: { id: string; em_ferias?: boolean }[],
 ): {
   erros: ErrosCriacao;
   tarefa?: Omit<TarefaDemonstracao, "usuarios_atribuidos"> & AtribuicaoTarefa;
@@ -82,7 +88,11 @@ export function prepararTarefa(
   const dias = modoPrazo === "dia_fixo" ? 1 : formulario.dias;
   const erros: ErrosCriacao = {};
   const sortear = !rotativa && modoAtribuicao === "aleatorio";
-  const idsValidos = new Set(moradores.map(({ id }) => id));
+  const mapaMoradores = new Map(
+    moradores.map((morador) => [morador.id, morador]),
+  );
+  const idsValidos = new Set(mapaMoradores.keys());
+  const ativos = moradoresAtivosParaTarefa(moradores);
 
   if (!nome.trim()) erros.nome = "Informe o nome da tarefa.";
   if (peso === null || ![1, 2, 3].includes(peso))
@@ -118,8 +128,21 @@ export function prepararTarefa(
     ) {
       erros.diasSemana = "Selecione dias válidos, sem repetições.";
     }
-  } else if (!sortear && (!responsavel || !idsValidos.has(responsavel))) {
-    erros.responsavel = "Selecione um responsável.";
+  } else if (sortear) {
+    if (ativos.length === 0) {
+      erros.responsavel =
+        "Não há moradores disponíveis fora do modo férias para o sorteio.";
+    }
+  } else {
+    const moradorSelecionado = responsavel
+      ? mapaMoradores.get(responsavel)
+      : undefined;
+    if (!moradorSelecionado) {
+      erros.responsavel = "Selecione um responsável.";
+    } else if (moradorSelecionado.em_ferias) {
+      erros.responsavel =
+        "Moradores em férias não podem ser atribuídos a tarefas.";
+    }
   }
 
   if (

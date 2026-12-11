@@ -87,12 +87,27 @@ export function EditarTarefa({
     tarefa.tipo === "unitaria" &&
     (tarefa.estado_atual === "pendente" || tarefa.estado_atual === "atrasada");
   const sortear = podeSortear && modoAtribuicao === "aleatorio";
-  const moradoresDisponiveis =
+  const administradorEmFerias = Boolean(
+    moradores.find((morador) => morador.id === administrador?.id)?.em_ferias,
+  );
+  const administradorDisponivel =
+    administrador && !administradorEmFerias ? administrador : undefined;
+  const moradoresComAdmin =
     podeSortear &&
-    administrador &&
-    !moradores.some(({ id }) => id === administrador.id)
-      ? [...moradores, { ...administrador, foto: null }]
+    administradorDisponivel &&
+    !moradores.some(({ id }) => id === administradorDisponivel.id)
+      ? [
+          ...moradores,
+          { ...administradorDisponivel, foto: null, em_ferias: false },
+        ]
       : moradores;
+  const moradoresDisponiveis = moradoresComAdmin.filter(
+    (morador) => !morador.em_ferias,
+  );
+  const moradoresParaEdicao = moradoresComAdmin.filter(
+    (morador) =>
+      !morador.em_ferias || tarefa.usuarios_atribuidos.includes(morador.id),
+  );
 
   function prepararEdicao() {
     if (sorteio || envioEmAndamento.current) return;
@@ -108,7 +123,7 @@ export function EditarTarefa({
         modoAtribuicao: sortear ? "aleatorio" : "manual",
       },
       tarefa,
-      moradoresDisponiveis,
+      moradoresComAdmin,
     );
     setErros(resultado.erros);
     if (!resultado.dados) return;
@@ -119,8 +134,8 @@ export function EditarTarefa({
         pendente: resultado.dados,
         roleta: {
           casaId: tarefa.fk_casa_id,
-          candidatos: moradores,
-          administrador,
+          candidatos: moradoresDisponiveis,
+          administrador: administradorDisponivel,
         },
       });
       return;
@@ -232,20 +247,21 @@ export function EditarTarefa({
           {sortear ? (
             <>
               <Text style={styles.help}>
-                O sorteio inclui o administrador e os moradores ativos.
+                O sorteio inclui apenas os moradores ativos (quem está em férias
+                não participa).
               </Text>
               <RoletaResponsavel
                 casaId={tarefa.fk_casa_id}
-                candidatos={moradores}
-                administrador={administrador}
+                candidatos={moradoresDisponiveis}
+                administrador={administradorDisponivel}
                 salvando={salvando}
                 onGirar={() =>
                   void gravarEdicao(
                     { modo_atribuicao: "aleatorio" },
                     {
                       casaId: tarefa.fk_casa_id,
-                      candidatos: moradores,
-                      administrador,
+                      candidatos: moradoresDisponiveis,
+                      administrador: administradorDisponivel,
                     },
                   )
                 }
@@ -495,7 +511,8 @@ export function EditarTarefa({
             )}
             {sortear ? (
               <Text style={styles.help}>
-                O sorteio inclui o administrador e os moradores ativos.
+                O sorteio inclui apenas os moradores ativos (quem está em férias
+                não participa).
               </Text>
             ) : (
               <View
@@ -503,12 +520,16 @@ export function EditarTarefa({
                 accessibilityLabel="Responsável pela tarefa"
                 style={styles.options}
               >
-                {moradoresDisponiveis.map((morador) => (
+                {moradoresParaEdicao.map((morador) => (
                   <MotionPressable
                     accessibilityRole="radio"
                     accessibilityState={{ checked: responsavel === morador.id }}
                     aria-checked={responsavel === morador.id}
-                    accessibilityLabel={morador.nome}
+                    accessibilityLabel={
+                      morador.em_ferias
+                        ? `${morador.nome} (Em férias)`
+                        : morador.nome
+                    }
                     key={morador.id}
                     onPress={() => {
                       setResponsavel(morador.id);
@@ -529,7 +550,9 @@ export function EditarTarefa({
                       tamanho={40}
                     />
                     <Text style={[styles.optionText, { flexShrink: 1 }]}>
-                      {morador.nome}
+                      {morador.em_ferias
+                        ? `${morador.nome} (Em férias)`
+                        : morador.nome}
                     </Text>
                   </MotionPressable>
                 ))}

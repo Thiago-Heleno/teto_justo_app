@@ -90,8 +90,18 @@ class Consulta:
     def execute(self):
         if self.tabela == "casa":
             if self.operacao == "update":
-                self.banco.rotacao_versao = self.dados["rotacao_versao"]
-                return SimpleNamespace(data=[{"rotacao_versao": self.banco.rotacao_versao}])
+                if "rotacao_versao" in self.dados:
+                    self.banco.rotacao_versao = self.dados["rotacao_versao"]
+                if "fk_usuario_id" in self.dados:
+                    self.banco.administrador = self.dados["fk_usuario_id"]
+                return SimpleNamespace(
+                    data=[
+                        {
+                            "fk_usuario_id": self.banco.administrador,
+                            "rotacao_versao": self.banco.rotacao_versao,
+                        }
+                    ]
+                )
             return SimpleNamespace(
                 data=[
                     {
@@ -126,6 +136,10 @@ class Consulta:
             return SimpleNamespace(
                 data=[dict(tarefa) for tarefa in self.banco.tarefas.values() if self._bate(tarefa)]
             )
+        if self.tabela == "atribuida" and self.operacao == "delete":
+            apagadas = [a for a in self.banco.atribuidas if self._bate(a)]
+            self.banco.atribuidas = [a for a in self.banco.atribuidas if a not in apagadas]
+            return SimpleNamespace(data=apagadas)
         if self.operacao in self.banco.resultados_vazios:
             self.banco.resultados_vazios.remove(self.operacao)
             return SimpleNamespace(data=[])
@@ -274,7 +288,7 @@ class TesteServicoPertencer(unittest.TestCase):
         self.assertEqual(reativado["score"], 25)
         self.assertEqual(len(self.banco.vinculos), 1)
 
-    def test_deletar_administrador_gera_409(self):
+    def test_deletar_administrador_sozinho_gera_409(self):
         self._criar_vinculo()
         self.banco.administrador = str(self.fk_usuario_id)
 
@@ -282,6 +296,168 @@ class TesteServicoPertencer(unittest.TestCase):
             self.servico.deletar_pertencer(self.fk_usuario_id, self.fk_casa_id)
 
         self.assertEqual(contexto.exception.status_code, 409)
+        self.assertIn("Exclua", contexto.exception.detail)
+
+    def test_deletar_administrador_com_moradores_sem_sucessor_gera_409(self):
+        self._criar_vinculo()
+        self.banco.administrador = str(self.fk_usuario_id)
+        outro = uuid4()
+        self.servico.criar_pertencer(
+            PertencerCriar(fk_usuario_id=outro, fk_casa_id=self.fk_casa_id)
+        )
+
+        with self.assertRaises(HTTPException) as contexto:
+            self.servico.deletar_pertencer(self.fk_usuario_id, self.fk_casa_id)
+
+        self.assertEqual(contexto.exception.status_code, 409)
+        self.assertEqual(self.banco.administrador, str(self.fk_usuario_id))
+
+    def test_deletar_administrador_transfere_cargo_e_sai_quando_sem_tarefas_abertas(self):
+        self._criar_vinculo()
+        self.banco.administrador = str(self.fk_usuario_id)
+        sucessor = uuid4()
+        self.servico.criar_pertencer(
+            PertencerCriar(fk_usuario_id=sucessor, fk_casa_id=self.fk_casa_id)
+        )
+
+        resultado = self.servico.deletar_pertencer(
+            self.fk_usuario_id, self.fk_casa_id, novo_administrador_id=sucessor
+        )
+
+        self.assertTrue(resultado)
+        self.assertEqual(self.banco.administrador, str(sucessor))
+        self.assertFalse(
+            self.banco.vinculos[(str(self.fk_usuario_id), str(self.fk_casa_id))]["ativo"]
+        )
+
+    def test_reativar_vinculo_reseta_em_ferias(self):
+        self._criar_vinculo()
+        chave = (str(self.fk_usuario_id), str(self.fk_casa_id))
+        self.banco.vinculos[chave]["em_ferias"] = True
+        self.servico.deletar_pertencer(self.fk_usuario_id, self.fk_casa_id)
+
+        reativado = self._criar_vinculo()
+        self.assertFalse(reativado.get("em_ferias", False))
+
+    def test_atualizar_ferias_redistribui_rodizios_futuros_e_conta_tarefas_em_andamento(self):
+        from datetime import datetime, timedelta, timezone
+
+        self._criar_vinculo()
+        outro = uuid4()
+        self.servico.criar_pertencer(
+            PertencerCriar(fk_usuario_id=outro, fk_casa_id=self.fk_casa_id)
+        )
+        id_rot = str(uuid4())
+        self.banco.rotatividades.append(
+            {
+                "id": id_rot,
+                "fk_casa_id": str(self.fk_casa_id),
+                "usar_roleta": False,
+                "ativa": True,
+                "timezone": "UTC",
+                "semana_ancora": "2026-10-01",
+                "dias_semana": [1, 3, 5],
+                "intervalo_semanas": 1,
+                "nome": "Lixo",
+                "dificuldade": 1,
+                "pontuacao": 10,
+                "prazo_dias": 1,
+                "atraso_maximo": 1,
+                "modo_prazo": "intervalo",
+                "fk_usuario_id": str(outro),
+            }
+        )
+        futuro = (datetime.now(timezone.utc) + timedelta(days=5)).isoformat()
+        passado = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+        id_futura = str(uuid4())
+        id_andamento = str(uuid4())
+        self.banco.tarefas[id_futura] = {
+            "id": id_futura,
+            "fk_casa_id": str(self.fk_casa_id),
+            "estado_atual": "pendente",
+            "rotatividade_id": id_rot,
+            "roleta_expira_em": None,
+            "data_inicio": futuro,
+        }
+        self.banco.tarefas[id_andamento] = {
+            "id": id_andamento,
+            "fk_casa_id": str(self.fk_casa_id),
+            "estado_atual": "pendente",
+            "rotatividade_id": None,
+            "roleta_expira_em": None,
+            "data_inicio": passado,
+        }
+        self.banco.atribuidas.extend(
+            [
+                {"fk_usuario_id": str(self.fk_usuario_id), "fk_tarefa_id": id_futura},
+                {"fk_usuario_id": str(self.fk_usuario_id), "fk_tarefa_id": id_andamento},
+            ]
+        )
+
+        resultado = self.servico.atualizar_ferias(
+            self.fk_usuario_id,
+            self.fk_casa_id,
+            em_ferias=True,
+            id_usuario_atual=self.fk_usuario_id,
+        )
+
+        self.assertTrue(resultado["em_ferias"])
+        self.assertEqual(resultado["tarefas_abertas_em_andamento"], 1)
+        self.assertEqual(resultado["ocorrencias_redistribuidas"], 1)
+        self.assertNotIn(id_futura, self.banco.tarefas)
+        self.assertIn(id_andamento, self.banco.tarefas)
+
+        # Outro morador não-admin não pode alterar férias de terceiros.
+        terceiro = uuid4()
+        self.banco.administrador = str(outro)
+        with self.assertRaises(HTTPException) as erro:
+            self.servico.atualizar_ferias(
+                self.fk_usuario_id,
+                self.fk_casa_id,
+                em_ferias=False,
+                id_usuario_atual=terceiro,
+            )
+        self.assertEqual(erro.exception.status_code, 403)
+
+        # Admin pode desativar férias de morador.
+        volta = self.servico.atualizar_ferias(
+            self.fk_usuario_id,
+            self.fk_casa_id,
+            em_ferias=False,
+            id_usuario_atual=outro,
+        )
+        self.assertFalse(volta["em_ferias"])
+
+    def test_deletar_administrador_com_tarefa_aberta_nao_transfere_cargo(self):
+        self._criar_vinculo()
+        self.banco.administrador = str(self.fk_usuario_id)
+        sucessor = uuid4()
+        self.servico.criar_pertencer(
+            PertencerCriar(fk_usuario_id=sucessor, fk_casa_id=self.fk_casa_id)
+        )
+        id_tarefa = str(uuid4())
+        self.banco.tarefas[id_tarefa] = {
+            "id": id_tarefa,
+            "fk_casa_id": str(self.fk_casa_id),
+            "estado_atual": "pendente",
+        }
+        self.banco.atribuidas.append(
+            {
+                "fk_usuario_id": str(self.fk_usuario_id),
+                "fk_tarefa_id": id_tarefa,
+            }
+        )
+
+        with self.assertRaises(HTTPException) as contexto:
+            self.servico.deletar_pertencer(
+                self.fk_usuario_id, self.fk_casa_id, novo_administrador_id=sucessor
+            )
+
+        self.assertEqual(contexto.exception.status_code, 409)
+        self.assertEqual(self.banco.administrador, str(self.fk_usuario_id))
+        self.assertTrue(
+            self.banco.vinculos[(str(self.fk_usuario_id), str(self.fk_casa_id))]["ativo"]
+        )
 
     def test_deletar_pertencer_com_tarefa_aberta_gera_409(self):
         self._criar_vinculo()

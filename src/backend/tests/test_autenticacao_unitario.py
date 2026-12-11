@@ -277,7 +277,7 @@ def test_token_valido_disponibiliza_usuario_sem_senha_hash():
     assert "senha_hash" not in resposta.json()
     assert banco.campos_selecionados == [
         ("sessao", "fk_usuario_id,expira_em"),
-        ("usuario", "id,nome,email,telefone,foto,usuario_tipo,data_criacao"),
+        ("usuario", "id,nome,email,telefone,usuario_tipo,data_criacao"),
     ]
 
 

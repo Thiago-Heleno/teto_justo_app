@@ -5,6 +5,7 @@ export default function Document({ children }: PropsWithChildren) {
   return (
     <html lang="pt-BR">
       <head>
+        <title>Teto Justo</title>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta
@@ -20,6 +21,7 @@ export default function Document({ children }: PropsWithChildren) {
         <meta name="theme-color" content="#f4f0e8" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Teto Justo" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
       </head>

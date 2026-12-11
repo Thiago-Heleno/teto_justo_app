@@ -114,6 +114,11 @@ class ServicoNotificacao:
                 tarefa = registros[0]
             if ids_usuarios is None:
                 ids_usuarios = self._responsaveis(tarefa["id"])
+            ids_usuarios = self._filtrar_fora_de_ferias(
+                str(tarefa["fk_casa_id"]), ids_usuarios
+            )
+            if not ids_usuarios:
+                return
             titulo, mensagem = _MENSAGENS_TAREFA[tipo]
             self._enviar_aviso_normal(
                 ids_usuarios,
@@ -128,6 +133,23 @@ class ServicoNotificacao:
         except Exception:
             # A notificação é secundária; não propaga erros nem detalhes que contenham tokens.
             _LOGGER.warning("Não foi possível preparar uma notificação normal.")
+
+    def _filtrar_fora_de_ferias(self, id_casa: str, ids_usuarios: list[str]) -> list[str]:
+        if not ids_usuarios or not hasattr(self.supabase, "table"):
+            return ids_usuarios
+        try:
+            registros = (
+                self.supabase.table("pertencer")
+                .select("fk_usuario_id")
+                .eq("fk_casa_id", str(id_casa))
+                .eq("ativo", True)
+                .eq("em_ferias", True)
+                .execute()
+            ).data or []
+        except Exception:
+            return ids_usuarios
+        em_ferias = {str(item["fk_usuario_id"]) for item in registros}
+        return [usuario for usuario in ids_usuarios if str(usuario) not in em_ferias]
 
     def _responsaveis(self, id_tarefa: str) -> list[str]:
         registros = (
@@ -201,6 +223,9 @@ class ServicoNotificacao:
             if aguarda_atribuicao_roleta(tarefa):
                 continue
             usuarios = self._responsaveis(tarefa["id"])
+            if not usuarios:
+                continue
+            usuarios = self._filtrar_fora_de_ferias(str(tarefa["fk_casa_id"]), usuarios)
             if not usuarios:
                 continue
             reserva = (
@@ -289,7 +314,10 @@ class ServicoNotificacao:
         resultado: dict[str, int],
     ) -> None:
         try:
-            usuarios = [UUID(usuario) for usuario in self._responsaveis(tarefa["id"])]
+            responsaveis = self._filtrar_fora_de_ferias(
+                str(tarefa["fk_casa_id"]), self._responsaveis(tarefa["id"])
+            )
+            usuarios = [UUID(usuario) for usuario in responsaveis]
             if not usuarios:
                 return
 

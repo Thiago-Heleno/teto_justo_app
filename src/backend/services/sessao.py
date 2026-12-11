@@ -120,7 +120,7 @@ class ServicoSessao:
 
         resposta_usuario = (
             self.supabase.table("usuario")
-            .select("id,nome,email,telefone,foto,usuario_tipo,data_criacao")
+            .select("id,nome,email,telefone,usuario_tipo,data_criacao")
             .eq("id", str(id_usuario))
             .limit(2)
             .execute()

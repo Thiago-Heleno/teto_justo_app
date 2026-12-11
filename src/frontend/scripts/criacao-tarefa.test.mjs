@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   explicarPrazoTarefa,
+  moradoresAtivosParaTarefa,
   prepararTarefa,
 } from "../src/utils/criacao-tarefa.ts";
 import { formatarDataDigitada } from "../src/utils/data-fixa.ts";
@@ -321,4 +322,29 @@ test("tolerância fora do intervalo 1 a 5 impede criação", () => {
     assert.ok(resultado.erros.atrasoMaximo);
     assert.equal(resultado.tarefa, undefined);
   }
+});
+
+test("exclui moradores em modo férias na criação unitária e no sorteio", () => {
+  const listaComFerias = [
+    { id: "ana", em_ferias: true },
+    { id: "bruno", em_ferias: false },
+  ];
+  assert.deepEqual(
+    moradoresAtivosParaTarefa(listaComFerias).map((m) => m.id),
+    ["bruno"],
+  );
+
+  const manualFerias = prepararTarefa(
+    { ...formulario, responsavel: "ana" },
+    listaComFerias,
+  );
+  assert.equal(manualFerias.tarefa, undefined);
+  assert.match(manualFerias.erros.responsavel ?? "", /férias/);
+
+  const sorteioSemAtivos = prepararTarefa(
+    { ...formulario, modoAtribuicao: "aleatorio", responsavel: null },
+    [{ id: "ana", em_ferias: true }],
+  );
+  assert.equal(sorteioSemAtivos.tarefa, undefined);
+  assert.match(sorteioSemAtivos.erros.responsavel ?? "", /férias/);
 });

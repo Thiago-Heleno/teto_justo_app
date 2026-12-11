@@ -19,6 +19,13 @@ mock.module("../src/services/casa-storage.ts", {
     removerCasaSelecionada: async () => {},
   },
 });
+mock.module("../src/services/convite-storage.ts", {
+  namedExports: {
+    lerConvitePendente: async () => null,
+    salvarConvitePendente: async () => {},
+    removerConvitePendente: async () => {},
+  },
+});
 mock.module("../src/services/token-storage.ts", {
   namedExports: {
     lerToken: async () => tokenSalvo,
@@ -41,12 +48,17 @@ const {
   solicitarCodigoVerificacao,
   solicitarRecuperacaoSenha,
 } = await import("../src/services/autenticacao-api.ts");
-const { atualizarPerfil, excluirConta } =
+const { alterarSenha, atualizarPerfil, excluirConta } =
   await import("../src/services/perfil-api.ts");
 const { requisitar } = await import("../src/services/api.ts");
 const { sessao } = await import("../src/services/sessao-store.ts");
-const { validarCadastro, validarEmail, validarNovaSenha, somenteDigitosDoCodigo } =
-  await import("../src/utils/cadastro.ts");
+const {
+  validarAlteracaoSenha,
+  validarCadastro,
+  validarEmail,
+  validarNovaSenha,
+  somenteDigitosDoCodigo,
+} = await import("../src/utils/cadastro.ts");
 const { mensagemDeErroRecuperacao } =
   await import("../src/utils/recuperacao-senha.ts");
 const { ErroApi } = await import("../src/services/api.ts");
@@ -69,6 +81,7 @@ beforeEach(() => {
     casaAtiva: null,
     casaPreferidaId: null,
     restaurarCasa: true,
+    convitePendente: null,
   });
   process.env.EXPO_PUBLIC_API_URL = "http://api.test/";
 });
@@ -386,6 +399,7 @@ test("restauração sem token termina sem consultar a API", async () => {
     casaAtiva: null,
     casaPreferidaId: null,
     restaurarCasa: true,
+    convitePendente: null,
   });
 });
 
@@ -404,6 +418,7 @@ test("sessão expirada é removida ao restaurar", async () => {
     casaAtiva: null,
     casaPreferidaId: null,
     restaurarCasa: true,
+    convitePendente: null,
   });
 });
 
@@ -421,6 +436,7 @@ test("falha de rede ao restaurar preserva o token para nova tentativa", async ()
     casaAtiva: null,
     casaPreferidaId: null,
     restaurarCasa: true,
+    convitePendente: null,
   });
 });
 
@@ -549,4 +565,78 @@ test("remove a foto do perfil com um PATCH contendo apenas foto nula", async () 
     };
   };
   assert.equal((await atualizarPerfil("morador", { foto: null })).foto, null);
+});
+
+test("validarAlteracaoSenha exige senha atual, confirmação igual, tamanho até 72 bytes e nova senha diferente", () => {
+  const atual = novoToken();
+  const nova = novoToken();
+
+  assert.ok(
+    validarAlteracaoSenha({ senhaAtual: "", novaSenha: nova, confirmacao: nova })
+      .senhaAtual,
+  );
+  assert.ok(
+    validarAlteracaoSenha({ senhaAtual: atual, novaSenha: "", confirmacao: "" })
+      .novaSenha,
+  );
+  assert.ok(
+    validarAlteracaoSenha({
+      senhaAtual: atual,
+      novaSenha: nova,
+      confirmacao: "outra",
+    }).confirmacao,
+  );
+  assert.ok(
+    validarAlteracaoSenha({
+      senhaAtual: atual,
+      novaSenha: atual,
+      confirmacao: atual,
+    }).novaSenha,
+  );
+  assert.ok(
+    validarAlteracaoSenha({
+      senhaAtual: atual,
+      novaSenha: "a".repeat(73),
+      confirmacao: "a".repeat(73),
+    }).novaSenha,
+  );
+  assert.deepEqual(
+    validarAlteracaoSenha({
+      senhaAtual: atual,
+      novaSenha: nova,
+      confirmacao: nova,
+    }),
+    {},
+  );
+});
+
+test("alterarSenha envia PATCH /usuarios/eu/senha com 204 e preserva sessão no erro 400", async () => {
+  const token = novoToken();
+  const senhaAtual = novoToken();
+  const novaSenha = novoToken();
+  sessao.setState({ token, pronta: true });
+
+  globalThis.fetch = async (url, opcoes) => {
+    assert.equal(url, "http://api.test/usuarios/eu/senha");
+    assert.equal(opcoes.method, "PATCH");
+    assert.equal(opcoes.headers.Authorization, `Bearer ${token}`);
+    assert.deepEqual(JSON.parse(opcoes.body), {
+      senha_atual: senhaAtual,
+      nova_senha: novaSenha,
+    });
+    return { ok: true, status: 204 };
+  };
+  await alterarSenha(senhaAtual, novaSenha);
+  assert.equal(sessao.getState().token, token);
+
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 400,
+    json: async () => ({ detail: "Senha atual incorreta." }),
+  });
+  await assert.rejects(
+    alterarSenha("errada", novaSenha),
+    (erro) => erro.status === 400 && /Senha atual incorreta/.test(erro.message),
+  );
+  assert.equal(sessao.getState().token, token);
 });

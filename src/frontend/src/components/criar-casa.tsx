@@ -3,18 +3,21 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { ArrowLeft, DoorOpen, Plus } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { BotaoVoltar } from "@/components/botao-voltar";
+import { styles as ui } from "@/components/gerenciamento-ui";
+import { MotionPressable } from "@/components/motion-pressable";
 import { SeletorPoliticaReclamacao } from "@/components/seletor-politica-reclamacao";
-import { Caldera, CompactFont } from "@/constants/theme";
+import { Caldera, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import {
   criarCasa,
@@ -32,6 +35,8 @@ export function CriarCasa({
   onVoltar: () => void;
   onCriada: (casa: Casa, signal?: AbortSignal) => Promise<void>;
 }) {
+  const { width } = useWindowDimensions();
+  const compacto = width < 720;
   const [nome, setNome] = useState("");
   const [endereco, setEndereco] = useState("");
   const [politicaReclamacao, setPoliticaReclamacao] =
@@ -121,147 +126,163 @@ export function CriarCasa({
   const editavel = !enviando && !casaCriada;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={ui.safe} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView
-        style={styles.safeArea}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.page}
+          contentContainerStyle={[ui.page, compacto && ui.pageSmall]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.content}>
-            <Text style={styles.brand}>TETO JUSTO</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              {casaCriada ? "CASA CRIADA" : "CRIE SUA CASA"}
-            </Text>
-            <Text style={styles.description}>
-              {casaCriada
-                ? "Tudo pronto. Abra sua casa para começar."
-                : "Dê um nome ao seu lar. Você será o administrador e poderá organizar as tarefas da casa."}
-            </Text>
+          <View style={ui.content}>
+            {!enviando && <BotaoVoltar onPress={onVoltar} />}
 
-            <View style={styles.field}>
-              <Text style={styles.label}>Nome da casa</Text>
-              <TextInput
-                ref={nomeInput}
-                accessibilityLabel="Nome da casa"
-                aria-invalid={Boolean(errosCampos.nome)}
-                aria-describedby={
-                  errosCampos.nome ? "erro-nome-casa" : undefined
-                }
-                placeholder="Ex.: Casa das Flores"
-                placeholderTextColor="#666"
-                value={nome}
-                onChangeText={(valor) => {
-                  setNome(valor);
-                  setErrosCampos((atuais) => ({ ...atuais, nome: undefined }));
-                }}
-                editable={editavel}
-                autoCapitalize="sentences"
-                returnKeyType="next"
-                onSubmitEditing={() => enderecoInput.current?.focus()}
-                style={[styles.input, errosCampos.nome && styles.inputError]}
-              />
-              {errosCampos.nome && (
-                <Text
-                  nativeID="erro-nome-casa"
-                  accessibilityRole="alert"
-                  style={styles.error}
-                >
-                  {errosCampos.nome}
-                </Text>
-              )}
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Endereço</Text>
-              <TextInput
-                ref={enderecoInput}
-                accessibilityLabel="Endereço"
-                aria-invalid={Boolean(errosCampos.endereco)}
-                aria-describedby={
-                  errosCampos.endereco ? "erro-endereco-casa" : undefined
-                }
-                placeholder="Rua, número e cidade"
-                placeholderTextColor="#666"
-                value={endereco}
-                onChangeText={(valor) => {
-                  setEndereco(valor);
-                  setErrosCampos((atuais) => ({
-                    ...atuais,
-                    endereco: undefined,
-                  }));
-                }}
-                editable={editavel}
-                autoCapitalize="words"
-                autoComplete="street-address"
-                returnKeyType="go"
-                onSubmitEditing={() => void enviar()}
-                style={[
-                  styles.input,
-                  errosCampos.endereco && styles.inputError,
-                ]}
-              />
-              {errosCampos.endereco && (
-                <Text
-                  nativeID="erro-endereco-casa"
-                  accessibilityRole="alert"
-                  style={styles.error}
-                >
-                  {errosCampos.endereco}
-                </Text>
-              )}
-            </View>
-
-            <SeletorPoliticaReclamacao
-              valor={politicaReclamacao}
-              editavel={editavel}
-              onChange={setPoliticaReclamacao}
-            />
-
-            {erro && (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {erro}
+            <View style={[ui.card, compacto && ui.cardSmall, styles.card]}>
+              <Text style={ui.eyebrow}>TETO JUSTO</Text>
+              <Text
+                accessibilityRole="header"
+                style={[ui.title, compacto && ui.titleSmall]}
+              >
+                {casaCriada ? "CASA CRIADA" : "CRIE SUA CASA"}
               </Text>
-            )}
+              <Text style={ui.text}>
+                {casaCriada
+                  ? "Tudo pronto. Abra sua casa para começar."
+                  : "Dê um nome ao seu lar. Você será o administrador e poderá organizar as tarefas da casa."}
+              </Text>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={casaCriada ? "Abrir casa" : "Criar casa"}
-              accessibilityState={{ disabled: enviando, busy: enviando }}
-              disabled={enviando}
-              onPress={() => void enviar()}
-              style={[styles.primaryButton, enviando && styles.dimmed]}
-            >
-              {enviando ? (
-                <ActivityIndicator
-                  color={Caldera.obsidian}
-                  accessibilityLabel="Salvando sua casa"
+              <View style={styles.field}>
+                <Text style={ui.label}>Nome da casa</Text>
+                <TextInput
+                  ref={nomeInput}
+                  accessibilityLabel="Nome da casa"
+                  aria-invalid={Boolean(errosCampos.nome)}
+                  aria-describedby={
+                    errosCampos.nome ? "erro-nome-casa" : undefined
+                  }
+                  placeholder="Ex.: Casa das Flores"
+                  placeholderTextColor="#666"
+                  value={nome}
+                  onChangeText={(valor) => {
+                    setNome(valor);
+                    setErrosCampos((atuais) => ({
+                      ...atuais,
+                      nome: undefined,
+                    }));
+                  }}
+                  editable={editavel}
+                  autoCapitalize="sentences"
+                  returnKeyType="next"
+                  onSubmitEditing={() => enderecoInput.current?.focus()}
+                  style={[ui.input, errosCampos.nome && styles.inputError]}
                 />
-              ) : (
-                <>
-                  {casaCriada ? (
-                    <DoorOpen color={Caldera.obsidian} size={18} />
-                  ) : (
-                    <Plus color={Caldera.obsidian} size={18} />
-                  )}
-                  <Text style={styles.buttonText}>
-                    {casaCriada ? "Abrir casa" : "Criar casa"}
+                {errosCampos.nome && (
+                  <Text
+                    nativeID="erro-nome-casa"
+                    accessibilityRole="alert"
+                    style={ui.error}
+                  >
+                    {errosCampos.nome}
                   </Text>
-                </>
+                )}
+              </View>
+
+              <View style={styles.field}>
+                <Text style={ui.label}>Endereço</Text>
+                <TextInput
+                  ref={enderecoInput}
+                  accessibilityLabel="Endereço"
+                  aria-invalid={Boolean(errosCampos.endereco)}
+                  aria-describedby={
+                    errosCampos.endereco ? "erro-endereco-casa" : undefined
+                  }
+                  placeholder="Rua, número e cidade"
+                  placeholderTextColor="#666"
+                  value={endereco}
+                  onChangeText={(valor) => {
+                    setEndereco(valor);
+                    setErrosCampos((atuais) => ({
+                      ...atuais,
+                      endereco: undefined,
+                    }));
+                  }}
+                  editable={editavel}
+                  autoCapitalize="words"
+                  autoComplete="street-address"
+                  returnKeyType="go"
+                  onSubmitEditing={() => void enviar()}
+                  style={[ui.input, errosCampos.endereco && styles.inputError]}
+                />
+                {errosCampos.endereco && (
+                  <Text
+                    nativeID="erro-endereco-casa"
+                    accessibilityRole="alert"
+                    style={ui.error}
+                  >
+                    {errosCampos.endereco}
+                  </Text>
+                )}
+              </View>
+
+              <SeletorPoliticaReclamacao
+                valor={politicaReclamacao}
+                editavel={editavel}
+                onChange={setPoliticaReclamacao}
+              />
+
+              {erro && (
+                <Text accessibilityRole="alert" style={ui.error}>
+                  {erro}
+                </Text>
               )}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: enviando }}
-              disabled={enviando}
-              onPress={onVoltar}
-              style={[styles.secondaryButton, enviando && styles.dimmed]}
-            >
-              <ArrowLeft color={Caldera.obsidian} size={18} />
-              <Text style={styles.buttonText}>Voltar às casas</Text>
-            </Pressable>
+
+              <View style={ui.row}>
+                <MotionPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={casaCriada ? "Abrir casa" : "Criar casa"}
+                  accessibilityState={{ disabled: enviando, busy: enviando }}
+                  disabled={enviando}
+                  onPress={() => void enviar()}
+                  style={[
+                    ui.button,
+                    ui.primaryButton,
+                    enviando && styles.dimmed,
+                  ]}
+                >
+                  {enviando ? (
+                    <>
+                      <ActivityIndicator
+                        color={Caldera.obsidian}
+                        accessibilityLabel="Salvando sua casa"
+                      />
+                      <Text style={ui.buttonText}>Salvando…</Text>
+                    </>
+                  ) : (
+                    <>
+                      {casaCriada ? (
+                        <DoorOpen color={Caldera.obsidian} size={18} />
+                      ) : (
+                        <Plus color={Caldera.obsidian} size={18} />
+                      )}
+                      <Text style={ui.buttonText}>
+                        {casaCriada ? "Abrir casa" : "Criar casa"}
+                      </Text>
+                    </>
+                  )}
+                </MotionPressable>
+                <MotionPressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: enviando }}
+                  disabled={enviando}
+                  onPress={onVoltar}
+                  style={[ui.button, enviando && styles.dimmed]}
+                >
+                  <ArrowLeft color={Caldera.obsidian} size={18} />
+                  <Text style={ui.buttonText}>Voltar às casas</Text>
+                </MotionPressable>
+              </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -270,49 +291,9 @@ export function CriarCasa({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
-  page: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  content: { width: "100%", maxWidth: 560, alignSelf: "center", gap: 20 },
-  brand: { color: Caldera.ember, fontWeight: "800", letterSpacing: 2 },
-  title: {
-    fontFamily: CompactFont,
-    fontSize: 42,
-    fontWeight: "800",
-    color: Caldera.obsidian,
-  },
-  description: { color: "#555", fontSize: 16, lineHeight: 24 },
-  field: { gap: 8 },
-  label: { color: Caldera.obsidian, fontWeight: "600", fontSize: 16 },
-  input: {
-    backgroundColor: Caldera.chalk,
-    color: Caldera.obsidian,
-    borderWidth: 1,
-    borderColor: Caldera.pumice,
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-  },
+  flex: { flex: 1 },
+  card: { maxWidth: 640, width: "100%", alignSelf: "center" },
+  field: { gap: Spacing.two },
   inputError: { borderColor: "#a32316" },
-  error: { color: "#a32316", lineHeight: 22 },
-  primaryButton: {
-    backgroundColor: Caldera.ember,
-    borderRadius: 24,
-    padding: 18,
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: Caldera.obsidian,
-    borderRadius: 24,
-    padding: 16,
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-  },
-  buttonText: { color: Caldera.obsidian, fontWeight: "700", fontSize: 16 },
   dimmed: { opacity: 0.6 },
 });

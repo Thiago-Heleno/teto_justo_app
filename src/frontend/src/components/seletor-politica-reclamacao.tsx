@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-import { Caldera } from "@/constants/theme";
+import { MotionPressable } from "@/components/motion-pressable";
+import { BodyFont, Caldera, Spacing } from "@/constants/theme";
 import type { PoliticaReclamacao } from "@/services/casas-api";
 
 const opcoes = [
@@ -46,7 +47,7 @@ export function SeletorPoliticaReclamacao({
       {opcoes.map((opcao) => {
         const selecionada = valor === opcao.value;
         return (
-          <Pressable
+          <MotionPressable
             key={opcao.value}
             accessibilityRole="radio"
             accessibilityState={{
@@ -68,7 +69,7 @@ export function SeletorPoliticaReclamacao({
               <Text style={styles.policyTitle}>{opcao.title}</Text>
             </View>
             <Text style={styles.optionDescription}>{opcao.description}</Text>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>
@@ -76,22 +77,32 @@ export function SeletorPoliticaReclamacao({
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 8 },
-  optionDescription: { color: "#555", fontSize: 14, lineHeight: 21 },
+  field: { gap: Spacing.two },
+  optionDescription: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.regular,
+    fontSize: 14,
+    lineHeight: 21,
+  },
   policyOption: {
-    borderWidth: 1,
-    borderColor: Caldera.pumice,
-    borderRadius: 16,
-    padding: 16,
-    gap: 8,
-    backgroundColor: Caldera.chalk,
+    borderWidth: 1.5,
+    borderColor: Caldera.obsidian,
+    borderRadius: 20,
+    padding: Spacing.three,
+    gap: Spacing.two,
+    backgroundColor: Caldera.pumice,
   },
   policyOptionSelected: {
     borderColor: Caldera.ember,
     borderWidth: 2,
+    backgroundColor: Caldera.limestone,
   },
   policyHeading: { flexDirection: "row", alignItems: "center", gap: 10 },
-  policyTitle: { color: Caldera.obsidian, fontWeight: "700", fontSize: 15 },
+  policyTitle: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 15,
+  },
   radio: {
     width: 20,
     height: 20,
@@ -108,6 +119,10 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: Caldera.ember,
   },
-  label: { color: Caldera.obsidian, fontWeight: "600", fontSize: 16 },
+  label: {
+    color: Caldera.obsidian,
+    fontFamily: BodyFont.semibold,
+    fontSize: 16,
+  },
   dimmed: { opacity: 0.6 },
 });

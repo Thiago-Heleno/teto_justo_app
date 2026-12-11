@@ -98,3 +98,7 @@ export function formatarPrazo(
   );
   return `${day} ${month} ${year}, ${hour}:${minute}`;
 }
+
+export function rotuloContagemResultados(visiveis: number, total: number) {
+  return `Exibindo ${visiveis} de ${total} ${total === 1 ? "resultado" : "resultados"}`;
+}

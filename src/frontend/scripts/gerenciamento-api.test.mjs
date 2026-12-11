@@ -121,3 +121,32 @@ for (const status of [401, 403, 409, 422])
     );
     await assert.rejects(casas.excluirCasa("c"), (erro) => erro === falha);
   });
+
+test("atualiza modo férias, transfere administrador e envia sucessor opcional ao sair", async () => {
+  const signal = new AbortController().signal;
+  await casas.atualizarModoFerias("casa-1", "usr-1", true, signal);
+  await casas.transferirAdministradorCasa("casa-1", "usr-2", signal);
+  await casas.sairDaCasa("casa-1", {
+    novoAdministradorId: "usr-2",
+    signal,
+  });
+  await casas.sairDaCasa("casa-1", signal);
+  assert.deepEqual(chamadas, [
+    [
+      "/pertencer/usr-1/casa-1/ferias",
+      signal,
+      { method: "PATCH", body: { em_ferias: true } },
+    ],
+    [
+      "/casas/casa-1/administrador",
+      signal,
+      { method: "PATCH", body: { novo_administrador_id: "usr-2" } },
+    ],
+    [
+      "/casas/casa-1/sair?novo_administrador_id=usr-2",
+      signal,
+      { method: "DELETE" },
+    ],
+    ["/casas/casa-1/sair", signal, { method: "DELETE" }],
+  ]);
+});

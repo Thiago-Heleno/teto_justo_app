@@ -31,6 +31,9 @@ function renderizar(width, fontScale = 1, administrador = false) {
     false,
     false,
     false,
+    0,
+    null,
+    null,
   ];
   const mocks = {
     react: {
@@ -61,6 +64,7 @@ function renderizar(width, fontScale = 1, administrador = false) {
     "@/components/convidar-morador": { ConvidarMorador: "ConvidarMorador" },
     "@/components/detalhes-casa": { DetalhesCasa: "DetalhesCasa" },
     "@/components/moradores-casa": { MoradoresCasa: "MoradoresCasa" },
+    "@/components/scroll-atualizavel": { ScrollAtualizavel: "ScrollAtualizavel" },
     "@/constants/theme": {
       Caldera: {},
       Spacing: { two: 8, three: 16, four: 24, five: 32, six: 64 },
@@ -70,7 +74,7 @@ function renderizar(width, fontScale = 1, administrador = false) {
     "@/services/casas-api": {},
     "@/services/sessao-store": {},
     "@/services/tarefas-api": {},
-    "@/utils/foto": {},
+    "@/utils/foto": { chaveFoto: (v) => v, uriFoto: (v) => v },
   };
   const modulo = { exports: {} };
   runInNewContext(codigo, {
@@ -93,11 +97,12 @@ function renderizar(width, fontScale = 1, administrador = false) {
         ),
     ),
   );
-  return grupos
+  const acoes = grupos
     .flatMap((grupo) => React.Children.toArray(grupo.props.children))
     .map((elemento) =>
       elemento.type === "Link" ? elemento.props.children : elemento,
     );
+  return { acoes, elementos };
 }
 
 for (const [width, fontScale] of [
@@ -107,7 +112,7 @@ for (const [width, fontScale] of [
   [700, 1.5],
 ]) {
   test(`acoes da Home ocupam a linha em tela ${width} com fonte ${fontScale}`, () => {
-    const botoes = renderizar(width, fontScale).filter(
+    const botoes = renderizar(width, fontScale).acoes.filter(
       (item) => item.type === "Button",
     );
     assert.equal(botoes.length, 7);
@@ -120,7 +125,7 @@ for (const [width, fontScale] of [
 }
 
 test("acoes da Home dividem duas colunas iguais e expandem a ultima acao sozinha", () => {
-  const botoes = renderizar(600).filter((item) => item.type === "Button");
+  const botoes = renderizar(600).acoes.filter((item) => item.type === "Button");
   for (const botao of botoes) {
     const style = flatten(botao.props.style);
     assert.equal(style.flexBasis, "45%");
@@ -130,8 +135,24 @@ test("acoes da Home dividem duas colunas iguais e expandem a ultima acao sozinha
 });
 
 test("convite do administrador recebe a mesma largura das outras acoes", () => {
-  const convite = renderizar(390, 1, true).find(
+  const convite = renderizar(390, 1, true).acoes.find(
     (item) => item.type === "ConvidarMorador",
   );
   assert.equal(flatten(convite.props.estiloBotao).flexBasis, "100%");
+});
+
+test("hero em tela pequena remove flexBasis fixo para evitar espaço vertical vazio", () => {
+  const { elementos } = renderizar(390, 1);
+  const hero = elementos.find((item) => {
+    const style = flatten(item.props.style);
+    return style.flexDirection === "column" && style.flexWrap === "nowrap";
+  });
+  assert.ok(hero);
+  const filhos = React.Children.toArray(hero.props.children);
+  assert.equal(filhos.length, 2);
+  for (const bloco of filhos) {
+    const style = flatten(bloco.props.style);
+    assert.equal(style.flexBasis, "auto");
+    assert.equal(style.flexGrow, 0);
+  }
 });

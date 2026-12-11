@@ -1,3 +1,8 @@
 scripts/
 node_modules/
 .expo/
+dist/
+dist-web/
+web-build/
+playwright-report/
+test-results/

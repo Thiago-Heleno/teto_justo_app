@@ -35,7 +35,7 @@ export default function AppTabs() {
         <TabList asChild nativeID="navegacao-da-casa">
           <CustomTabList>
             <TabTrigger name="index" href="/" asChild>
-              <TabButton icon={House}>Home</TabButton>
+              <TabButton icon={House}>Início</TabButton>
             </TabTrigger>
             <TabTrigger name="nova-tarefa" href="/nova-tarefa" asChild>
               <TabButton icon={CirclePlus}>Criar</TabButton>

@@ -22,6 +22,16 @@ export function atualizarPerfil(
   });
 }
 
+export function alterarSenha(senhaAtual: string, novaSenha: string) {
+  return requisitar<void>("/usuarios/eu/senha", undefined, {
+    method: "PATCH",
+    body: {
+      senha_atual: senhaAtual,
+      nova_senha: novaSenha,
+    },
+  });
+}
+
 // A sessão só termina depois que a API confirma a exclusão.
 export async function excluirConta(id: string) {
   await requisitar<void>(`/usuarios/${id}`, undefined, { method: "DELETE" });

@@ -26,6 +26,7 @@ import { useStore } from "zustand";
 import { Avatar } from "@/components/avatar";
 import { BotaoVoltar } from "@/components/botao-voltar";
 import { MotionPressable } from "@/components/motion-pressable";
+import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
 import { Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { listarMoradoresCasa, type MoradorCasa } from "@/services/casas-api";
 import {
@@ -430,7 +431,11 @@ export default function RegrasCasaScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <ScrollView
+      <ScrollAtualizavel
+        atualizando={Boolean(
+          casaId && ((!regras && !erroRegras) || (!multas && !erroMultas)),
+        )}
+        onAtualizar={() => setVersao((valor) => valor + 1)}
         contentContainerStyle={[styles.page, compacto && styles.pageSmall]}
         keyboardShouldPersistTaps="handled"
       >
@@ -490,7 +495,13 @@ export default function RegrasCasaScreen() {
           <View
             style={[styles.summaryRow, compacto && styles.summaryRowCompact]}
           >
-            <View style={[styles.statCard, compacto && styles.cardSmall]}>
+            <View
+              style={[
+                styles.statCard,
+                !compacto && styles.summaryFlex,
+                compacto && styles.cardSmall,
+              ]}
+            >
               <Text style={styles.statLabel}>TOTAL PENDENTE DA CASA</Text>
               <Text
                 style={[styles.statValue, compacto && styles.statValueSmall]}
@@ -506,6 +517,7 @@ export default function RegrasCasaScreen() {
               style={[
                 styles.card,
                 styles.summaryCard,
+                !compacto && styles.summaryFlex,
                 compacto && styles.cardSmall,
               ]}
             >
@@ -864,7 +876,7 @@ export default function RegrasCasaScreen() {
             </View>
           )}
         </View>
-      </ScrollView>
+      </ScrollAtualizavel>
 
       <Modal
         transparent
@@ -1102,8 +1114,8 @@ const styles = StyleSheet.create({
     alignItems: "stretch",
   },
   summaryRowCompact: { flexDirection: "column" },
+  summaryFlex: { flex: 1 },
   statCard: {
-    flex: 1,
     backgroundColor: Caldera.ember,
     borderRadius: 40,
     padding: Spacing.five,
@@ -1125,7 +1137,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 20,
   },
-  summaryCard: { flex: 1, justifyContent: "center" },
+  summaryCard: { justifyContent: "center" },
   sectionValue: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,

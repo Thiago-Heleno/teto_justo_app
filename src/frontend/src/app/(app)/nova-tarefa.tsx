@@ -49,6 +49,7 @@ import {
 } from "@/services/tarefas-api";
 import {
   explicarPrazoTarefa,
+  moradoresAtivosParaTarefa,
   prepararTarefa,
   type ErrosCriacao,
 } from "@/utils/criacao-tarefa";
@@ -88,10 +89,21 @@ export default function NovaTarefaScreen() {
   const usuario = contexto?.[2];
   const administrador = contexto?.[3];
   const podeCriarRotativa = usuario?.id === casa?.fk_usuario_id;
-  const responsaveisDisponiveis =
-    administrador && !moradores.some(({ id }) => id === administrador.id)
-      ? [...moradores, { ...administrador, foto: null }]
+  const administradorEmFerias = Boolean(
+    moradores.find((morador) => morador.id === administrador?.id)?.em_ferias,
+  );
+  const administradorDisponivel =
+    administrador && !administradorEmFerias ? administrador : undefined;
+  const moradoresTodos =
+    administradorDisponivel &&
+    !moradores.some(({ id }) => id === administradorDisponivel.id)
+      ? [
+          ...moradores,
+          { ...administradorDisponivel, foto: null, em_ferias: false },
+        ]
       : moradores;
+  const responsaveisDisponiveis = moradoresAtivosParaTarefa(moradoresTodos);
+  const haMoradoresEmFerias = moradores.some((morador) => morador.em_ferias);
 
   const scrollRef = useRef<ScrollView>(null);
   const envioEmAndamento = useRef(false);
@@ -145,7 +157,14 @@ export default function NovaTarefaScreen() {
               administradorAtual,
             ]);
             const ids = new Set(moradoresAtuais.map((morador) => morador.id));
-            setResponsavel((atual) => (atual && ids.has(atual) ? atual : null));
+            const idsAtivos = new Set(
+              moradoresAtuais
+                .filter((morador) => !morador.em_ferias)
+                .map((morador) => morador.id),
+            );
+            setResponsavel((atual) =>
+              atual && idsAtivos.has(atual) ? atual : null,
+            );
             setParticipantes((atuais) => atuais.filter((id) => ids.has(id)));
           }
         } catch (erro: unknown) {
@@ -205,7 +224,11 @@ export default function NovaTarefaScreen() {
       setErroEnvio(undefined);
       setResumo({
         pendente: preparada,
-        sorteio: { casaId: casa.id, candidatos: moradores, administrador },
+        sorteio: {
+          casaId: casa.id,
+          candidatos: responsaveisDisponiveis,
+          administrador: administradorDisponivel,
+        },
       });
       scrollRef.current?.scrollTo({ y: 0, animated: false });
       return;
@@ -848,13 +871,20 @@ export default function NovaTarefaScreen() {
                       {rotativa
                         ? "Escolha pelo menos dois moradores, na ordem em que vão participar. O primeiro selecionado começa."
                         : sortear
-                          ? "O sorteio inclui o administrador e os moradores ativos."
+                          ? "O sorteio inclui apenas os moradores ativos (quem está em férias não participa)."
                           : "Escolha apenas um morador. Ao escolher outro, a seleção anterior é substituída."}
                     </Text>
                   </View>
+                  {haMoradoresEmFerias && !rotativa && (
+                    <Text style={styles.help}>
+                      Moradores em modo férias ficam ocultos para novas tarefas
+                      e sorteios.
+                    </Text>
+                  )}
                   {!sortear && responsaveisDisponiveis.length === 0 && (
                     <Text style={styles.help}>
-                      Não há moradores disponíveis para esta casa.
+                      Não há moradores disponíveis fora do modo férias para esta
+                      casa.
                     </Text>
                   )}
                   {rotativa && moradores.length === 1 && (
@@ -877,7 +907,10 @@ export default function NovaTarefaScreen() {
                           const selecionado = rotativa
                             ? participantes.includes(morador.id)
                             : responsavel === morador.id;
-                          const nomeExibido = morador.nome;
+                          const nomeExibido =
+                            rotativa && morador.em_ferias
+                              ? `${morador.nome} (Em férias)`
+                              : morador.nome;
                           return (
                             <MotionPressable
                               key={morador.id}

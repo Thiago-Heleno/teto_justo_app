@@ -17,10 +17,8 @@ import {
 import Animated, {
   FadeIn,
   FadeInDown,
-  FadeOut,
-  interpolateColor,
-  LinearTransition,
   ReduceMotion,
+  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -36,6 +34,7 @@ import {
 } from "@/components/detalhe-tarefa";
 import { EditarTarefa } from "@/components/editar-tarefa";
 import { MotionPressable } from "@/components/motion-pressable";
+import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
 import { opcoesEstadoTarefa, rotulosEstado } from "@/constants/tarefa";
 import { Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { sessao } from "@/services/sessao-store";
@@ -57,6 +56,7 @@ import { dataNoFuso } from "@/utils/calendario-tarefas";
 import {
   formatarPrazo,
   ordenarTarefas,
+  rotuloContagemResultados,
   type FiltrosTarefa,
   type FiltroPrazo,
 } from "@/utils/filtros-tarefa";
@@ -156,9 +156,8 @@ export default function TarefasScreen() {
     chave: chaveFiltro,
     limite: 12,
   });
-  if (listaVisivel.chave !== chaveFiltro) {
-    setListaVisivel({ chave: chaveFiltro, limite: 12 });
-  }
+  const limiteAtual =
+    listaVisivel.chave === chaveFiltro ? listaVisivel.limite : 12;
   const contextoAtual = origemContexto === chaveSessao;
   const tarefas = !contextoAtual
     ? undefined
@@ -251,7 +250,13 @@ export default function TarefasScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!casaId || !token || !filtrosAtivos) return;
+      if (!casaId || !token) return;
+      if (!filtrosAtivos) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setCarregandoTarefas(false);
+        setErroTarefas(undefined);
+        return;
+      }
       const controlador = new AbortController();
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCarregandoTarefas(true);
@@ -416,12 +421,14 @@ export default function TarefasScreen() {
     estado === "finalizado"
       ? (tarefas ?? [])
       : ordenarTarefas(tarefas ?? [], prazo);
-  const tarefasVisiveis = tarefasFiltradas.slice(0, listaVisivel.limite);
+  const tarefasVisiveis = tarefasFiltradas.slice(0, limiteAtual);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <ScrollView
+      <ScrollAtualizavel
         ref={scrollRef}
+        atualizando={atualizando}
+        onAtualizar={() => setTentativa((atual) => atual + 1)}
         contentContainerStyle={estiloPagina}
         scrollEventThrottle={16}
         onScroll={({ nativeEvent }) => {
@@ -720,8 +727,10 @@ export default function TarefasScreen() {
                 )}
                 style={styles.resultCount}
               >
-                Exibindo {tarefasVisiveis.length} de {tarefasFiltradas.length}{" "}
-                resultados
+                {rotuloContagemResultados(
+                  tarefasVisiveis.length,
+                  tarefasFiltradas.length,
+                )}
               </Animated.Text>
             </View>
 
@@ -747,13 +756,12 @@ export default function TarefasScreen() {
                       entering={FadeInDown.delay(Math.min(index * 40, 160))
                         .duration(260)
                         .reduceMotion(ReduceMotion.System)}
-                      exiting={FadeOut.duration(140).reduceMotion(
-                        ReduceMotion.System,
-                      )}
-                      layout={LinearTransition.duration(220).reduceMotion(
-                        ReduceMotion.System,
-                      )}
-                      style={styles.taskCardSlot}
+                      style={[
+                        styles.taskCardSlot,
+                        tarefasVisiveis.length === 1 &&
+                          !telaPequena &&
+                          styles.singleTaskSlot,
+                      ]}
                     >
                       <MotionPressable
                         accessibilityRole="button"
@@ -832,9 +840,6 @@ export default function TarefasScreen() {
                 entering={FadeInDown.duration(220).reduceMotion(
                   ReduceMotion.System,
                 )}
-                exiting={FadeOut.duration(140).reduceMotion(
-                  ReduceMotion.System,
-                )}
                 style={[styles.emptyCard, telaPequena && styles.cardSmall]}
               >
                 <Text style={styles.emptyTitle}>NENHUMA TAREFA POR AQUI</Text>
@@ -847,10 +852,10 @@ export default function TarefasScreen() {
               <MotionPressable
                 accessibilityRole="button"
                 onPress={() =>
-                  setListaVisivel((atual) => ({
-                    ...atual,
-                    limite: atual.limite + 12,
-                  }))
+                  setListaVisivel({
+                    chave: chaveFiltro,
+                    limite: limiteAtual + 12,
+                  })
                 }
                 style={[styles.retryButton, styles.loadMoreButton]}
               >
@@ -860,7 +865,7 @@ export default function TarefasScreen() {
             )}
           </Animated.View>
         )}
-      </ScrollView>
+      </ScrollAtualizavel>
     </SafeAreaView>
   );
 }
@@ -1002,6 +1007,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flexBasis: 320,
   },
+  singleTaskSlot: { maxWidth: 640 },
   taskCard: {
     backgroundColor: Caldera.limestone,
     borderRadius: 40,

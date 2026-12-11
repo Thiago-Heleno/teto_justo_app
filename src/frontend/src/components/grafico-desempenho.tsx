@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
 
 import { Avatar } from "@/components/avatar";
 import { MotionPressable } from "@/components/motion-pressable";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { carregarDesempenho, type Desempenho } from "@/services/tarefas-api";
 import {
   escalaPontos,
@@ -196,6 +196,7 @@ export function GraficoDesempenho({
                         x={margemEsquerda - 8}
                         y={y(valor) + 4}
                         fontSize={10}
+                        fontFamily={BodyFont.regular}
                         textAnchor="end"
                         fill={Caldera.obsidian}
                       >
@@ -208,6 +209,7 @@ export function GraficoDesempenho({
                         x={x(i)}
                         y={altura - 5}
                         fontSize={10}
+                        fontFamily={BodyFont.regular}
                         textAnchor={
                           datas.length === 1
                             ? "middle"
