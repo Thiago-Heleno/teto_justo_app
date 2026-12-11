@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -8,6 +9,8 @@ from postgrest.exceptions import APIError
 from schemas.pertencer import PertencerCriar
 from services.autorizacao import ServicoAutorizacaoCasa, papel_na_casa
 from services.ciclo_vida_tarefa import instante_utc
+
+logger = logging.getLogger(__name__)
 
 
 class ServicoPertencer:
@@ -365,7 +368,11 @@ class ServicoPertencer:
                 try:
                     agendamento._processar_configuracao(configuracao, agora)
                 except Exception:
-                    pass
+                    logger.warning(
+                        "Falha ao reprocessar rotatividade %s após alteração de férias.",
+                        configuracao.get("id"),
+                        exc_info=True,
+                    )
 
         if casa[0].get("rotacao_versao") is not None:
             self.supabase.table("casa").update(

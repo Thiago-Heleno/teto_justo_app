@@ -60,7 +60,11 @@ export const ScrollAtualizavel = forwardRef<ScrollView, ScrollAtualizavelProps>(
     }
 
     function aoMoverToque(evento: GestureResponderEvent) {
-      if (Platform.OS === "web" && inicioToqueY.current !== null && !atualizando) {
+      if (
+        Platform.OS === "web" &&
+        inicioToqueY.current !== null &&
+        !atualizando
+      ) {
         if (scrollYRef.current > 2) {
           inicioToqueY.current = null;
           setPuxado(0);
@@ -87,7 +91,9 @@ export const ScrollAtualizavel = forwardRef<ScrollView, ScrollAtualizavelProps>(
     }
 
     const mostrarIndicadorWeb =
-      Platform.OS === "web" && Boolean(onAtualizar) && (atualizando || puxado > 16);
+      Platform.OS === "web" &&
+      Boolean(onAtualizar) &&
+      (atualizando || puxado > 16);
 
     return (
       <ScrollView
@@ -111,10 +117,7 @@ export const ScrollAtualizavel = forwardRef<ScrollView, ScrollAtualizavelProps>(
         }
       >
         {mostrarIndicadorWeb && (
-          <View
-            accessibilityLiveRegion="polite"
-            style={styles.indicadorWeb}
-          >
+          <View accessibilityLiveRegion="polite" style={styles.indicadorWeb}>
             {atualizando ? (
               <ActivityIndicator size="small" color={Caldera.obsidian} />
             ) : (

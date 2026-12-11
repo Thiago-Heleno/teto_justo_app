@@ -19,7 +19,9 @@ export async function selecionarFoto(
   const qualidade = opcoes.qualidade ?? 0.82;
 
   try {
-    const original = await ImageManipulator.manipulate(arquivo.uri).renderAsync();
+    const original = await ImageManipulator.manipulate(
+      arquivo.uri,
+    ).renderAsync();
     const destino = calcularDimensoesFoto(
       original.width,
       original.height,
