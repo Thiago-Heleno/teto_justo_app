@@ -23,7 +23,7 @@ def credencial():
 @pytest.fixture
 def consulta():
     consulta = MagicMock()
-    for metodo in ("insert", "select", "eq", "limit", "delete"):
+    for metodo in ("insert", "select", "eq", "limit", "delete", "update"):
         getattr(consulta, metodo).return_value = consulta
     return consulta
 
@@ -51,8 +51,8 @@ def test_login_valida_bcrypt_e_armazena_somente_hash(servico, consulta, credenci
     assert gravado["token"] == hash_token_sessao(resposta.token)
     assert gravado["token"] != resposta.token
     assert len(resposta.token) >= 43
-    assert antes + timedelta(hours=24) <= resposta.expira_em
-    assert resposta.expira_em <= datetime.now(timezone.utc) + timedelta(hours=24)
+    assert antes + timedelta(days=30) <= resposta.expira_em
+    assert resposta.expira_em <= datetime.now(timezone.utc) + timedelta(days=30)
     assert set(resposta.model_dump()) == {"token", "expira_em"}
 
 
@@ -128,7 +128,7 @@ def test_obter_usuario_por_token_nao_consulta_foto(servico, consulta):
             data=[
                 {
                     "fk_usuario_id": usuario_id,
-                    "expira_em": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
+                    "expira_em": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
                 }
             ]
         ),
@@ -152,3 +152,60 @@ def test_obter_usuario_por_token_nao_consulta_foto(servico, consulta):
     assert usuario.foto is None
     selecao_usuario = consulta.select.call_args_list[1].args[0]
     assert "foto" not in selecao_usuario.split(",")
+    consulta.update.assert_not_called()
+
+
+def test_obter_usuario_por_token_renova_expiracao_por_30_dias_ao_usar_app(servico, consulta):
+    usuario_id = str(uuid4())
+    consulta.execute.side_effect = [
+        SimpleNamespace(
+            data=[
+                {
+                    "fk_usuario_id": usuario_id,
+                    "expira_em": (datetime.now(timezone.utc) + timedelta(days=20)).isoformat(),
+                }
+            ]
+        ),
+        SimpleNamespace(
+            data=[
+                {
+                    "id": usuario_id,
+                    "nome": "Ana",
+                    "email": "ana@example.com",
+                    "telefone": None,
+                    "usuario_tipo": 0,
+                    "data_criacao": None,
+                }
+            ]
+        ),
+        SimpleNamespace(data=[{"expira_em": "atualizado"}]),
+    ]
+    antes = datetime.now(timezone.utc)
+
+    usuario = servico.obter_usuario_por_token("token-ativo")
+
+    assert usuario is not None
+    consulta.update.assert_called_once()
+    novo_expira = datetime.fromisoformat(consulta.update.call_args.args[0]["expira_em"])
+    assert antes + timedelta(days=30) <= novo_expira
+    assert novo_expira <= datetime.now(timezone.utc) + timedelta(days=30)
+
+
+def test_obter_usuario_por_token_revoga_sessao_apos_30_dias_de_inatividade(servico, consulta):
+    consulta.execute.side_effect = [
+        SimpleNamespace(
+            data=[
+                {
+                    "fk_usuario_id": str(uuid4()),
+                    "expira_em": (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(),
+                }
+            ]
+        ),
+        SimpleNamespace(data=[]),
+    ]
+
+    usuario = servico.obter_usuario_por_token("token-expirado")
+
+    assert usuario is None
+    consulta.delete.assert_called_once_with()
+    assert consulta.eq.call_args_list[-1].args == ("token", hash_token_sessao("token-expirado"))

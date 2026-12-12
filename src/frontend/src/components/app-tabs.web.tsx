@@ -90,7 +90,7 @@ export function TabButton({
 
 export function CustomTabList({ style, children, ...props }: TabListProps) {
   return (
-    <View {...props} style={[styles.tabListContainer, style]}>
+    <View {...props} style={[style, styles.tabListContainer]}>
       <ThemedView style={styles.innerContainer}>{children}</ThemedView>
     </View>
   );

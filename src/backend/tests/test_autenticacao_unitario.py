@@ -52,6 +52,11 @@ class ConsultaFalsa:
         self.novos_dados = dados
         return self
 
+    def update(self, dados):
+        self.operacao = "update"
+        self.novos_dados = dados
+        return self
+
     def delete(self):
         self.operacao = "delete"
         return self
@@ -82,7 +87,10 @@ class ConsultaFalsa:
             dados = [item for item in dados if str(item.get(campo)) == str(valor)]
         if self.limite is not None:
             dados = dados[: self.limite]
-        if self.operacao == "delete":
+        if self.operacao == "update":
+            for item in dados:
+                item.update(self.novos_dados)
+        elif self.operacao == "delete":
             self.banco.dados[self.tabela] = [
                 item for item in self.banco.dados[self.tabela] if item not in dados
             ]
@@ -174,7 +182,8 @@ def test_token_expirado_retorna_401_sem_buscar_usuario():
         )
 
     assert resposta.status_code == 401
-    assert banco.tabelas_consultadas == ["sessao"]
+    assert "usuario" not in banco.tabelas_consultadas
+    assert banco.dados["sessao"] == []
 
 
 def test_expiracao_malformada_retorna_401_sem_buscar_usuario():
@@ -195,7 +204,8 @@ def test_expiracao_malformada_retorna_401_sem_buscar_usuario():
         )
 
     assert resposta.status_code == 401
-    assert banco.tabelas_consultadas == ["sessao"]
+    assert "usuario" not in banco.tabelas_consultadas
+    assert banco.dados["sessao"] == []
 
 
 def test_token_duplicado_falha_de_forma_segura():

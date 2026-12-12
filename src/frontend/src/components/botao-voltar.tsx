@@ -1,9 +1,11 @@
-import { Link, type Href } from "expo-router";
+import { Link, useRouter, type Href } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
 import { StyleSheet, Text } from "react-native";
+import { useStore } from "zustand";
 
 import { MotionPressable } from "@/components/motion-pressable";
-import { Caldera, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, Spacing } from "@/constants/theme";
+import { sessao } from "@/services/sessao-store";
 
 type BotaoVoltarProps = {
   texto?: string;
@@ -11,15 +13,24 @@ type BotaoVoltarProps = {
   onPress?: () => void;
 };
 
-export function BotaoVoltar({
-  texto = "Voltar ao início",
-  href = "/",
-  onPress,
-}: BotaoVoltarProps) {
+export function BotaoVoltar({ texto, href, onPress }: BotaoVoltarProps) {
+  const router = useRouter();
+  const token = useStore(sessao, (estado) => estado.token);
+  const casaAtiva = useStore(sessao, (estado) => estado.casaAtiva);
+
+  const destinoPadrao: Href = !token ? "/login" : !casaAtiva ? "/casas" : "/";
+  const rotulo =
+    texto ??
+    (!token
+      ? "Voltar ao login"
+      : !casaAtiva
+        ? "Voltar às casas"
+        : "Voltar ao início");
+
   const conteudo = (
     <>
       <ArrowLeft color={Caldera.obsidian} size={18} />
-      <Text style={styles.text}>{texto}</Text>
+      <Text style={styles.text}>{rotulo}</Text>
     </>
   );
 
@@ -35,12 +46,30 @@ export function BotaoVoltar({
     );
   }
 
+  if (href) {
+    return (
+      <Link href={href} asChild>
+        <MotionPressable accessibilityRole="button" style={styles.link}>
+          {conteudo}
+        </MotionPressable>
+      </Link>
+    );
+  }
+
   return (
-    <Link href={href} asChild>
-      <MotionPressable accessibilityRole="button" style={styles.link}>
-        {conteudo}
-      </MotionPressable>
-    </Link>
+    <MotionPressable
+      accessibilityRole="button"
+      onPress={() => {
+        if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace(destinoPadrao);
+        }
+      }}
+      style={styles.link}
+    >
+      {conteudo}
+    </MotionPressable>
   );
 }
 
@@ -54,7 +83,7 @@ const styles = StyleSheet.create({
   },
   text: {
     color: Caldera.obsidian,
+    fontFamily: BodyFont.medium,
     fontSize: 16,
-    fontWeight: "500",
   },
 });
