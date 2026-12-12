@@ -53,6 +53,7 @@ if (Platform.OS !== "web") {
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const [fontesCarregadas, erroFontes] = useFonts({
+    Anton_400Regular: require("../../assets/fonts/Anton_400Regular.ttf"),
     BarlowCondensed_700Bold: require("../../assets/fonts/BarlowCondensed_700Bold.ttf"),
     Inter_400Regular: require("../../assets/fonts/Inter_400Regular.ttf"),
     Inter_500Medium: require("../../assets/fonts/Inter_500Medium.ttf"),

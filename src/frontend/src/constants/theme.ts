@@ -34,7 +34,11 @@ export const Caldera = {
   chalk: "#ffffff",
 } as const;
 
-export const CompactFont = "BarlowCondensed_700Bold";
+export const CompactFont =
+  Platform.select({
+    web: "Impact, 'Anton_400Regular', 'Arial Narrow', sans-serif",
+    default: "Anton_400Regular",
+  }) ?? "Anton_400Regular";
 
 export const BodyFont = {
   regular: "Inter_400Regular",

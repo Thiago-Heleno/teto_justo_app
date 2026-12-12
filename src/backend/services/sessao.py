@@ -13,6 +13,8 @@ from schemas.usuario import UsuarioResposta
 
 # Mantém a verificação de bcrypt também quando o e-mail não existe.
 _HASH_SENHA_AUSENTE = bcrypt.hashpw(secrets.token_bytes(32), bcrypt.gensalt(rounds=12))
+DURACAO_SESSAO_INATIVIDADE = timedelta(days=30)
+INTERVALO_RENOVACAO_SESSAO = timedelta(hours=1)
 
 
 def hash_token_sessao(token: str) -> str:
@@ -55,7 +57,7 @@ class ServicoSessao:
         if antes_de_emitir_token:
             antes_de_emitir_token()
         token = secrets.token_urlsafe(32)
-        expira_em = datetime.now(timezone.utc) + timedelta(hours=24)
+        expira_em = datetime.now(timezone.utc) + DURACAO_SESSAO_INATIVIDADE
         criada = (
             self.supabase.table("sessao")
             .insert(
@@ -98,10 +100,11 @@ class ServicoSessao:
         return expiracao.astimezone(timezone.utc)
 
     def obter_usuario_por_token(self, token: str) -> UsuarioResposta | None:
+        token_hash = hash_token_sessao(token)
         resposta_sessao = (
             self.supabase.table("sessao")
             .select("fk_usuario_id,expira_em")
-            .eq("token", hash_token_sessao(token))
+            .eq("token", token_hash)
             .limit(2)
             .execute()
         )
@@ -110,8 +113,10 @@ class ServicoSessao:
             return None
 
         sessao = sessoes[0]
+        agora = datetime.now(timezone.utc)
         expiracao = self._expiracao_em_utc(sessao.get("expira_em"))
-        if expiracao is None or expiracao <= datetime.now(timezone.utc):
+        if expiracao is None or expiracao <= agora:
+            self.supabase.table("sessao").delete().eq("token", token_hash).execute()
             return None
 
         id_usuario = sessao.get("fk_usuario_id")
@@ -128,5 +133,14 @@ class ServicoSessao:
         usuarios = resposta_usuario.data or []
         if len(usuarios) != 1:
             return None
+
+        if expiracao <= agora + DURACAO_SESSAO_INATIVIDADE - INTERVALO_RENOVACAO_SESSAO:
+            nova_expiracao = agora + DURACAO_SESSAO_INATIVIDADE
+            (
+                self.supabase.table("sessao")
+                .update({"expira_em": nova_expiracao.isoformat()})
+                .eq("token", token_hash)
+                .execute()
+            )
 
         return UsuarioResposta.model_validate(usuarios[0])
