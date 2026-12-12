@@ -155,20 +155,18 @@ export function RecuperarSenhaScreen({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Caldera.pumice },
+  safeArea: { flex: 1, backgroundColor: Caldera.limestone },
   flex: { flex: 1 },
   page: { flexGrow: 1, justifyContent: "center", padding: Spacing.four },
   pageSmall: { padding: Spacing.three },
   card: {
     width: "100%",
-    maxWidth: 480,
+    maxWidth: 440,
     alignSelf: "center",
-    backgroundColor: Caldera.limestone,
-    borderRadius: 32,
-    padding: Spacing.five,
+    backgroundColor: "transparent",
     gap: Spacing.three,
   },
-  cardSmall: { borderRadius: 24, padding: Spacing.three },
+  cardSmall: { padding: 0 },
   brand: {
     color: Caldera.ember,
     fontFamily: BodyFont.bold,

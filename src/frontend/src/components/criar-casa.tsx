@@ -292,7 +292,14 @@ export function CriarCasa({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { maxWidth: 640, width: "100%", alignSelf: "center" },
+  card: {
+    maxWidth: 560,
+    width: "100%",
+    alignSelf: "center",
+    backgroundColor: "transparent",
+    borderRadius: 0,
+    padding: 0,
+  },
   field: { gap: Spacing.two },
   inputError: { borderColor: "#a32316" },
   dimmed: { opacity: 0.6 },

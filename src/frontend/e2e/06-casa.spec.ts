@@ -9,7 +9,8 @@ test("Convidar morador gera o convite da casa", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /^Convite para / }),
   ).toBeVisible();
-  await expect(page.getByLabel("Convite gerado")).toHaveValue(/\S+/);
+  await expect(page.getByLabel("Link de convite gerado")).toHaveValue(/\S+/);
+  await expect(page.getByLabel("Código curto do convite")).toHaveValue(/\S+/);
 });
 
 test("editar o endereço da casa salva e o valor original é restaurado", async ({
