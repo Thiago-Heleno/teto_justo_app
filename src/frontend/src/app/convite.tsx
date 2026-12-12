@@ -125,7 +125,10 @@ export default function ConviteScreen() {
   }
 
   return (
-    <SafeAreaView style={ui.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView
+      style={[ui.safe, styles.safeArea]}
+      edges={["top", "left", "right"]}
+    >
       <ScrollView
         contentContainerStyle={[
           ui.page,
@@ -134,7 +137,7 @@ export default function ConviteScreen() {
         ]}
       >
         <View style={styles.container}>
-          <View style={[ui.card, compacto && ui.cardSmall, styles.card]}>
+          <View style={styles.card}>
             <Text style={ui.eyebrow}>CONVITE TETO JUSTO</Text>
 
             {!pronta ? (
@@ -293,13 +296,14 @@ export default function ConviteScreen() {
 }
 
 const styles = StyleSheet.create({
+  safeArea: { backgroundColor: Caldera.limestone },
   pageCenter: { justifyContent: "center" },
   container: {
     width: "100%",
-    maxWidth: 520,
+    maxWidth: 440,
     alignSelf: "center",
   },
-  card: { gap: Spacing.three },
+  card: { backgroundColor: "transparent", gap: Spacing.three },
   codeBox: {
     flexDirection: "row",
     alignItems: "center",

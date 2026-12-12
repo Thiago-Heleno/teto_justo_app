@@ -146,9 +146,6 @@ export default function RootLayout() {
               </Text>
             )}
             <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="convite" />
-              <Stack.Screen name="instalar-iphone" />
-              <Stack.Screen name="termos" />
               <Stack.Protected guard={!token}>
                 <Stack.Screen name="login" />
               </Stack.Protected>
@@ -163,6 +160,9 @@ export default function RootLayout() {
                 <Stack.Screen name="regras-casa" />
                 <Stack.Screen name="rotatividades" />
               </Stack.Protected>
+              <Stack.Screen name="convite" />
+              <Stack.Screen name="instalar-iphone" />
+              <Stack.Screen name="termos" />
             </Stack>
             {pronta && Boolean(token) && <PromptNotificacoesPwa />}
           </>
