@@ -368,7 +368,11 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     maxWidth: "100%",
   },
-  nomeLegenda: { color: Caldera.obsidian, flexShrink: 1 },
+  nomeLegenda: {
+    color: Caldera.obsidian,
+    flexShrink: 1,
+    fontFamily: BodyFont.regular,
+  },
   ponto: {
     width: 10,
     height: 10,
@@ -387,10 +391,14 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     maxWidth: "100%",
     fontSize: 36,
-    fontWeight: "900",
+    fontFamily: BodyFont.bold,
     textAlign: "center",
   },
-  ajuda: { color: Caldera.obsidian, textAlign: "center" },
+  ajuda: {
+    color: Caldera.obsidian,
+    textAlign: "center",
+    fontFamily: BodyFont.regular,
+  },
   botao: {
     minHeight: 44,
     justifyContent: "center",
@@ -402,7 +410,7 @@ const styles = StyleSheet.create({
   mensagem: {
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: BodyFont.semibold,
     textAlign: "center",
   },
 });

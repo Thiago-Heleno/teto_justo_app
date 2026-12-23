@@ -27,7 +27,7 @@ import { Avatar } from "@/components/avatar";
 import { BotaoVoltar } from "@/components/botao-voltar";
 import { MotionPressable } from "@/components/motion-pressable";
 import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { listarMoradoresCasa, type MoradorCasa } from "@/services/casas-api";
 import {
   aplicarMultaCasa,
@@ -1093,7 +1093,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   headingCopy: { flex: 1, minWidth: 260, gap: Spacing.two },
-  eyebrow: { color: Caldera.ember, fontSize: 14, fontWeight: "500" },
+  eyebrow: { color: Caldera.ember, fontSize: 14, fontFamily: BodyFont.medium },
   title: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -1105,7 +1105,7 @@ const styles = StyleSheet.create({
   body: {
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     lineHeight: 24,
   },
   summaryRow: {
@@ -1122,7 +1122,11 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     justifyContent: "center",
   },
-  statLabel: { color: Caldera.chalk, fontSize: 14, fontWeight: "500" },
+  statLabel: {
+    color: Caldera.chalk,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   statValue: {
     color: Caldera.chalk,
     fontFamily: CompactFont,
@@ -1134,7 +1138,7 @@ const styles = StyleSheet.create({
   statCaption: {
     color: Caldera.chalk,
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     lineHeight: 20,
   },
   summaryCard: { justifyContent: "center" },
@@ -1205,8 +1209,16 @@ const styles = StyleSheet.create({
   },
   badgeSulfur: { backgroundColor: Caldera.sulfur },
   badgePumice: { backgroundColor: Caldera.pumice },
-  badgeText: { color: Caldera.obsidian, fontSize: 13, fontWeight: "500" },
-  fineAmount: { color: Caldera.ember, fontSize: 16, fontWeight: "500" },
+  badgeText: {
+    color: Caldera.obsidian,
+    fontSize: 13,
+    fontFamily: BodyFont.medium,
+  },
+  fineAmount: {
+    color: Caldera.ember,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   cardHeadline: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -1235,7 +1247,11 @@ const styles = StyleSheet.create({
     minWidth: 180,
   },
   residentCopy: { flex: 1, minWidth: 0, gap: 2 },
-  residentName: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  residentName: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   fineValue: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -1243,7 +1259,12 @@ const styles = StyleSheet.create({
     lineHeight: 36,
     letterSpacing: 0.64,
   },
-  meta: { color: "#555", fontSize: 14, fontWeight: "500", lineHeight: 20 },
+  meta: {
+    color: "#555",
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+    lineHeight: 20,
+  },
   primaryButton: {
     alignSelf: "flex-start",
     flexDirection: "row",
@@ -1267,9 +1288,22 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Caldera.obsidian,
   },
-  buttonText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
-  success: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
-  error: { color: "#a32316", fontSize: 14, fontWeight: "500", lineHeight: 22 },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
+  success: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
+  error: {
+    color: "#a32316",
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
+  },
   disabled: { opacity: 0.55 },
   backdrop: {
     flex: 1,
@@ -1290,7 +1324,11 @@ const styles = StyleSheet.create({
     padding: Spacing.five,
     gap: Spacing.three,
   },
-  fieldLabel: { color: Caldera.obsidian, fontSize: 15, fontWeight: "500" },
+  fieldLabel: {
+    color: Caldera.obsidian,
+    fontSize: 15,
+    fontFamily: BodyFont.medium,
+  },
   dialogInput: {
     minHeight: 50,
     borderRadius: 16,
@@ -1299,7 +1337,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   multilineInput: { minHeight: 84, textAlignVertical: "top" },
   switchRow: {
@@ -1315,7 +1353,11 @@ const styles = StyleSheet.create({
     backgroundColor: Caldera.pumice,
   },
   choicePillSelected: { backgroundColor: Caldera.ember },
-  choiceText: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  choiceText: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   dialogActions: {
     flexDirection: "row",
     flexWrap: "wrap",

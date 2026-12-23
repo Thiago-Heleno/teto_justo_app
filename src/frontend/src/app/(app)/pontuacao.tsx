@@ -17,7 +17,7 @@ import { BotaoReportarTarefa } from "@/components/botao-reportar-tarefa";
 import { GraficoDesempenho } from "@/components/grafico-desempenho";
 import { MotionPressable } from "@/components/motion-pressable";
 import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { listarMoradoresCasa } from "@/services/casas-api";
 import { sessao } from "@/services/sessao-store";
 import {
@@ -463,13 +463,13 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   caption: {
     color: Caldera.obsidian,
     fontSize: 12,
     lineHeight: 18,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   action: {
     alignItems: "center",
@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 18,
     lineHeight: 26,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   eventCard: {
     backgroundColor: Caldera.pumice,

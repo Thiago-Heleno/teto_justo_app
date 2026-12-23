@@ -42,6 +42,7 @@ function renderizar(props, api = {}) {
     "@/constants/theme": {
       Caldera: { ember: "#fc5000", obsidian: "#070607", chalk: "#ffffff" },
       Spacing: { two: 8, four: 16 },
+      BodyFont: {},
     },
     "@/services/tarefas-api": api,
     "@/utils/pode-reportar-tarefa": permissao,

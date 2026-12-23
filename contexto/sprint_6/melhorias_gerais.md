@@ -35,6 +35,8 @@ Executar um pacote amplo de 15 melhorias de consistência visual, convites por l
 - Em Android/iOS, o uso de fontes específicas por peso (`Inter_400Regular`, `Inter_500Medium`, `Inter_600SemiBold`, `Inter_700Bold`, `BarlowCondensed_700Bold`) evita pareamento com `fontWeight` numérico para não cair para a fonte padrão do sistema.
 - Adicionados os diretórios de saída de build (`dist/`, `dist-web/`, `web-build/`, `playwright-report/`, `test-results/`) em `src/frontend/.eslintignore` para evitar travamento do `eslint .` sobre bundles minificados.
 
+- Correção posterior das fontes: todo `Text`/`TextInput` e os rótulos das abas nativas passaram a declarar `fontFamily`; `fontWeight` saiu dos estilos (o peso vem da família). `src/frontend/scripts/fontes.test.mjs` cobre a regra. Validado: `npm test` (236 aprovados), `tsc --noEmit` e `eslint` sem erros. Sem conferência visual em aparelho.
+
 ## Validações executadas
 
 Comandos executados após as últimas edições de código:

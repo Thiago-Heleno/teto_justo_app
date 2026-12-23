@@ -15,7 +15,7 @@ import { useStore } from "zustand";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { PromptNotificacoesPwa } from "@/components/prompt-notificacoes-pwa";
-import { Caldera } from "@/constants/theme";
+import { BodyFont, Caldera } from "@/constants/theme";
 import { iniciarAutenticacao } from "@/services/autenticacao-api";
 import {
   abrirTarefaNotificada,
@@ -141,7 +141,11 @@ export default function RootLayout() {
             {!token && aviso && (
               <Text
                 accessibilityRole="alert"
-                style={{ padding: 16, color: "#a32316" }}
+                style={{
+                  padding: 16,
+                  color: "#a32316",
+                  fontFamily: BodyFont.medium,
+                }}
               >
                 {aviso}
               </Text>

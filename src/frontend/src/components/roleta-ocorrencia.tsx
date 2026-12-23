@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { MotionPressable } from "@/components/motion-pressable";
 import { RoletaResponsavel } from "@/components/roleta-responsavel";
-import { Caldera, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, Spacing } from "@/constants/theme";
 import { listarMoradoresCasa } from "@/services/casas-api";
 import {
   buscarTarefa,
@@ -239,7 +239,7 @@ export function RoletaOcorrencia({
 
 const styles = StyleSheet.create({
   secao: { gap: Spacing.two },
-  texto: { color: Caldera.obsidian },
+  texto: { color: Caldera.obsidian, fontFamily: BodyFont.regular },
   atualizar: {
     alignSelf: "flex-start",
     minHeight: 44,

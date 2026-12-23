@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { RefreshCw, X } from "lucide-react-native";
 
 import { MotionPressable } from "@/components/motion-pressable";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import {
   carregarDetalhesCasa,
@@ -178,7 +178,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: 12,
   },
-  buttonText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   details: { gap: Spacing.three },
   photo: { width: "100%", height: 220, borderRadius: 24 },
   field: {
@@ -187,14 +191,18 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     backgroundColor: Caldera.pumice,
   },
-  label: { color: Caldera.obsidian, fontSize: 12, fontWeight: "500" },
+  label: { color: Caldera.obsidian, fontSize: 12, fontFamily: BodyFont.medium },
   value: {
     color: Caldera.obsidian,
     fontSize: 18,
     lineHeight: 26,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
-  notice: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  notice: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   feedback: { gap: Spacing.three },
-  error: { color: "#a32316", lineHeight: 22 },
+  error: { color: "#a32316", lineHeight: 22, fontFamily: BodyFont.regular },
 });

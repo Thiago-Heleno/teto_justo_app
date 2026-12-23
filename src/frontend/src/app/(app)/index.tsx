@@ -28,7 +28,7 @@ import { DetalhesCasa } from "@/components/detalhes-casa";
 import { MotionPressable } from "@/components/motion-pressable";
 import { MoradoresCasa } from "@/components/moradores-casa";
 import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { ErroApi } from "@/services/api";
 import { sair } from "@/services/autenticacao-api";
 import {
@@ -598,7 +598,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 18,
     lineHeight: 28,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     maxWidth: 620,
   },
   houseCard: {
@@ -633,7 +633,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0, 0, 0, 0.4)",
   },
-  houseLabel: { color: Caldera.chalk, fontSize: 14, fontWeight: "500" },
+  houseLabel: {
+    color: Caldera.chalk,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   houseName: {
     color: Caldera.chalk,
     fontFamily: CompactFont,
@@ -645,7 +649,7 @@ const styles = StyleSheet.create({
     color: Caldera.chalk,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   card: {
     backgroundColor: Caldera.limestone,
@@ -673,7 +677,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.three },
   actionButton: {
@@ -697,11 +701,11 @@ const styles = StyleSheet.create({
   buttonText: {
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     flexShrink: 1,
   },
   disabled: { opacity: 0.6 },
-  error: { color: "#a32316", lineHeight: 22 },
+  error: { color: "#a32316", lineHeight: 22, fontFamily: BodyFont.regular },
   modalBackdrop: {
     flex: 1,
     justifyContent: "center",

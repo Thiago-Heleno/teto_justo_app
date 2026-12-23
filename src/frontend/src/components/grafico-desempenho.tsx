@@ -434,13 +434,13 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   caption: {
     color: Caldera.obsidian,
     fontSize: 12,
     lineHeight: 18,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   icon: {
     width: 46,

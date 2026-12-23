@@ -24,7 +24,7 @@ import { BotaoVoltar } from "@/components/botao-voltar";
 import { MotionPressable } from "@/components/motion-pressable";
 import { RoletaOcorrencia } from "@/components/roleta-ocorrencia";
 import { rotulosEstado } from "@/constants/tarefa";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import type { Morador, Tarefa } from "@/services/tarefas-api";
 import { formatarPrazo } from "@/utils/filtros-tarefa";
 import {
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     color: Caldera.ember,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   title: {
     color: Caldera.obsidian,
@@ -448,13 +448,17 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   statusBadgeFinished: { backgroundColor: Caldera.obsidian },
-  statusText: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  statusText: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   statusTextFinished: { color: Caldera.chalk },
   description: {
     color: Caldera.obsidian,
     fontSize: 18,
     lineHeight: 28,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     maxWidth: 720,
   },
   infoGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.three },
@@ -470,7 +474,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: Spacing.two,
   },
-  infoLabel: { color: Caldera.obsidian, fontSize: 12, fontWeight: "500" },
+  infoLabel: {
+    color: Caldera.obsidian,
+    fontSize: 12,
+    fontFamily: BodyFont.medium,
+  },
   infoValue: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -501,7 +509,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   completionSection: { gap: Spacing.two, alignItems: "flex-start" },
   buttonSmall: { alignSelf: "stretch" },
@@ -521,7 +529,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   finishButton: {
     maxWidth: "100%",
@@ -539,9 +547,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
-  errorText: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  errorText: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(7, 6, 7, 0.58)",
@@ -564,7 +576,7 @@ const styles = StyleSheet.create({
   modalEyebrow: {
     color: Caldera.ember,
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   modalTitle: {
     color: Caldera.obsidian,
@@ -577,7 +589,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 18,
     lineHeight: 28,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   scoreCard: {
     backgroundColor: Caldera.ember,
@@ -585,7 +597,11 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.two,
   },
-  scoreLabel: { color: Caldera.chalk, fontSize: 14, fontWeight: "500" },
+  scoreLabel: {
+    color: Caldera.chalk,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   scoreValue: {
     color: Caldera.chalk,
     fontFamily: CompactFont,
@@ -596,7 +612,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 16,
     lineHeight: 25,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   continueButton: {
     maxWidth: "100%",
@@ -610,6 +626,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: Caldera.chalk,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
 });
