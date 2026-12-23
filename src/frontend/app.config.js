@@ -1,3 +1,4 @@
+/* global __dirname */
 const { existsSync } = require("fs");
 const { join } = require("path");
 
