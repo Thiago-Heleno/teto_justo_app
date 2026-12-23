@@ -193,6 +193,8 @@ export default function GerenciarCasaScreen() {
           async () => {
             await limparCasaAposSaida(casa.id, token);
           },
+          // Sair da casa é a única ação desta tela liberada a quem não administra.
+          { exigeAdmin: false },
         );
       } finally {
         setAcaoAtiva(null);

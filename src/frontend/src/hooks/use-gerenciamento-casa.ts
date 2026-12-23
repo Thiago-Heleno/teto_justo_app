@@ -90,8 +90,14 @@ export function useGerenciamentoCasa(carregarMoradores = true) {
   async function executar<T>(
     acao: (signal: AbortSignal) => Promise<T>,
     sucesso: (valor: T) => void | Promise<void>,
+    { exigeAdmin = true } = {},
   ) {
-    if (!admin || enviando.current || consulta.current?.signal.aborted) return;
+    if (
+      (exigeAdmin && !admin) ||
+      enviando.current ||
+      consulta.current?.signal.aborted
+    )
+      return;
     const controlador = new AbortController();
     operacao.current = controlador;
     enviando.current = true;
