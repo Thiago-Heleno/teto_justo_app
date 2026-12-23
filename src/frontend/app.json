@@ -61,7 +61,7 @@
     },
     "owner": "teto-justo-app",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/cd351611-8c57-490c-a328-34e1e2bb58d2"

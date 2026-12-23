@@ -53,6 +53,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "eas-build-pre-install": "if [ -n \"$GOOGLE_SERVICES_JSON\" ]; then cp \"$GOOGLE_SERVICES_JSON\" google-services.json; fi",
     "start": "expo start",
     "sast:audit": "npm audit --omit=dev --audit-level=critical",
     "android": "expo run:android",

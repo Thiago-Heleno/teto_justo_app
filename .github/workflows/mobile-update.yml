@@ -1,0 +1,59 @@
+name: Mobile update
+
+# A cada merge na main: publica um EAS Update e, se algo nativo mudou, gera um APK novo.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/frontend/**'
+      - '.github/workflows/mobile-update.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-update
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - name: Set up Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: npm test
+      - name: Prepare Firebase config
+        env:
+          FIREBASE_CONFIG_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FIREBASE_CONFIG_JSON" ]; then
+            echo "::error::Cadastre o secret GOOGLE_SERVICES_JSON."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_CONFIG_JSON" > google-services.json
+      - name: Publish update or build
+        # Ainda não existe nas tags v*; fixado por commit porque recebe o EXPO_TOKEN.
+        uses: expo/expo-github-action/continuous-deploy-fingerprint@fff17c9d151baaa36bea7a3c408ba2345fd38b7e
+        with:
+          profile: release
+          branch: release
+          environment: preview
+          platform: android
+          working-directory: src/frontend
