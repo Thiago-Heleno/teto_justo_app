@@ -57,5 +57,3 @@ jobs:
           environment: preview
           platform: android
           working-directory: src/frontend
-
-#falta configurar as variaveis do Google services no console do Firebase
