@@ -64,10 +64,13 @@ function renderizar(width, fontScale = 1, administrador = false) {
     "@/components/convidar-morador": { ConvidarMorador: "ConvidarMorador" },
     "@/components/detalhes-casa": { DetalhesCasa: "DetalhesCasa" },
     "@/components/moradores-casa": { MoradoresCasa: "MoradoresCasa" },
-    "@/components/scroll-atualizavel": { ScrollAtualizavel: "ScrollAtualizavel" },
+    "@/components/scroll-atualizavel": {
+      ScrollAtualizavel: "ScrollAtualizavel",
+    },
     "@/constants/theme": {
       Caldera: {},
       Spacing: { two: 8, three: 16, four: 24, five: 32, six: 64 },
+      BodyFont: {},
     },
     "@/services/api": {},
     "@/services/autenticacao-api": {},

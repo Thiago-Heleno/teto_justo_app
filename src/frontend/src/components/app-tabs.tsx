@@ -1,7 +1,7 @@
 // eslint-disable-next-line import/no-unresolved
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 
-import { Caldera } from "@/constants/theme";
+import { BodyFont, Caldera } from "@/constants/theme";
 
 export default function AppTabs() {
   return (
@@ -11,8 +11,8 @@ export default function AppTabs() {
       iconColor={{ default: Caldera.obsidian, selected: Caldera.obsidian }}
       indicatorColor={Caldera.ember}
       labelStyle={{
-        default: { color: Caldera.obsidian },
-        selected: { color: Caldera.obsidian },
+        default: { color: Caldera.obsidian, fontFamily: BodyFont.medium },
+        selected: { color: Caldera.obsidian, fontFamily: BodyFont.medium },
       }}
       tabBarRespectsIMEInsets
     >

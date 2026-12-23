@@ -35,7 +35,7 @@ import {
   type ModoAtribuicao,
   type TarefaDemonstracao,
 } from "@/constants/tarefa";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import {
   carregarAdministradorDaCasa,
   carregarContextoTarefas,
@@ -1204,13 +1204,13 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   help: {
     color: Caldera.obsidian,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   aviso: {
     color: "#b3001b",
@@ -1222,7 +1222,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "700",
+    fontFamily: BodyFont.bold,
   },
   card: {
     backgroundColor: Caldera.limestone,
@@ -1239,7 +1239,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     minHeight: 56,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   description: { borderRadius: 28, lineHeight: 24 },
   options: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },

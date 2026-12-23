@@ -17,7 +17,7 @@ import {
   type PesoTarefa,
   type PrazoDias,
 } from "@/constants/tarefa";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import {
   mensagemErroAoSalvarTarefa,
   type Morador,
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     gap: Spacing.three,
   },
-  eyebrow: { color: Caldera.ember, fontSize: 12, fontWeight: "500" },
+  eyebrow: { color: Caldera.ember, fontSize: 12, fontFamily: BodyFont.medium },
   title: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
     lineHeight: 48,
     letterSpacing: 0.96,
   },
-  help: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  help: { color: Caldera.obsidian, fontSize: 14, fontFamily: BodyFont.medium },
   card: {
     backgroundColor: Caldera.limestone,
     borderRadius: 40,
@@ -623,14 +623,14 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   field: { gap: Spacing.two },
-  label: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  label: { color: Caldera.obsidian, fontSize: 16, fontFamily: BodyFont.medium },
   input: {
     borderWidth: 1.5,
     borderColor: Caldera.obsidian,
     borderRadius: 20,
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     paddingHorizontal: Spacing.three,
     paddingVertical: 12,
   },
@@ -650,8 +650,16 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
   },
   selected: { backgroundColor: Caldera.ember },
-  optionText: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
-  errorText: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  optionText: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
+  errorText: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
   saveButton: {
     alignItems: "center",
@@ -663,7 +671,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   disabled: { opacity: 0.6 },
-  saveText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  saveText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   cancelButton: {
     alignItems: "center",
     flexDirection: "row",
@@ -674,5 +686,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: 12,
   },
-  cancelText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  cancelText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
 });

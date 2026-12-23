@@ -12,7 +12,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { Avatar } from "@/components/avatar";
 import { MotionPressable } from "@/components/motion-pressable";
 import { rotulosEstado } from "@/constants/tarefa";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import type { Casa, Morador, Tarefa } from "@/services/tarefas-api";
 import {
   agruparTarefasAtivas,
@@ -311,15 +311,24 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   nomePessoa: { flex: 1, minWidth: 0 },
-  eyebrow: { color: Caldera.obsidian, fontSize: 12, fontWeight: "500" },
+  eyebrow: {
+    color: Caldera.obsidian,
+    fontSize: 12,
+    fontFamily: BodyFont.medium,
+  },
   body: {
     color: Caldera.obsidian,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     flexShrink: 1,
   },
-  caption: { color: Caldera.obsidian, fontSize: 12, lineHeight: 18 },
+  caption: {
+    color: Caldera.obsidian,
+    fontSize: 12,
+    lineHeight: 18,
+    fontFamily: BodyFont.regular,
+  },
   button: {
     minHeight: 44,
     paddingHorizontal: Spacing.three,
@@ -372,6 +381,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 12,
     textAlign: "center",
+    fontFamily: BodyFont.regular,
   },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   daySlot: { width: `${100 / 7}%`, padding: 2 },
@@ -389,7 +399,11 @@ const styles = StyleSheet.create({
     backgroundColor: Caldera.ember,
     borderColor: Caldera.obsidian,
   },
-  dayNumber: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  dayNumber: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   dayCount: {
     backgroundColor: Caldera.obsidian,
     color: Caldera.chalk,
@@ -399,6 +413,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 16,
     overflow: "hidden",
+    fontFamily: BodyFont.regular,
   },
   dayTask: {
     backgroundColor: Caldera.sulfur,
@@ -407,6 +422,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 12,
     lineHeight: 18,
+    fontFamily: BodyFont.regular,
   },
   task: {
     borderTopWidth: 1,
@@ -426,7 +442,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 18,
     lineHeight: 26,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     flexShrink: 1,
   },
   status: {
@@ -436,7 +452,7 @@ const styles = StyleSheet.create({
     backgroundColor: Caldera.sulfur,
     color: Caldera.obsidian,
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     overflow: "hidden",
   },
   overdue: { backgroundColor: Caldera.obsidian, color: Caldera.chalk },

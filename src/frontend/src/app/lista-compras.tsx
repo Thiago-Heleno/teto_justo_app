@@ -25,7 +25,7 @@ import { useStore } from "zustand";
 import { BotaoVoltar } from "@/components/botao-voltar";
 import { MotionPressable } from "@/components/motion-pressable";
 import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import {
   criarItemCompra,
   criarListaCompra,
@@ -799,7 +799,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headingCopy: { flexShrink: 1, gap: Spacing.two },
-  eyebrow: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  eyebrow: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   title: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -811,7 +815,7 @@ const styles = StyleSheet.create({
   body: {
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     lineHeight: 24,
   },
   workspace: {
@@ -855,7 +859,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   listPillActive: { backgroundColor: Caldera.ember },
-  listPillText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  listPillText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   newListPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -894,7 +902,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.one,
   },
-  meta: { color: "#555", fontSize: 14, fontWeight: "500" },
+  meta: { color: "#555", fontSize: 14, fontFamily: BodyFont.medium },
   iconButton: {
     width: 40,
     height: 40,
@@ -930,7 +938,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   quantityInput: {
     width: 66,
@@ -941,7 +949,7 @@ const styles = StyleSheet.create({
     borderColor: "#aaa",
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   addButton: {
     width: 44,
@@ -951,7 +959,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: Caldera.ember,
   },
-  groupTitle: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  groupTitle: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   groupToggle: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -978,7 +990,11 @@ const styles = StyleSheet.create({
     borderColor: Caldera.ember,
   },
   itemCopy: { flex: 1, minWidth: 0 },
-  itemName: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  itemName: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   purchasedName: { color: "#777", textDecorationLine: "line-through" },
   divider: {
     height: 1,
@@ -988,7 +1004,7 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#666",
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     paddingVertical: Spacing.two,
   },
   emptyCard: {
@@ -1020,9 +1036,22 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Caldera.obsidian,
   },
-  buttonText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
-  success: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
-  error: { color: "#a32316", fontSize: 14, fontWeight: "500", lineHeight: 22 },
+  buttonText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
+  success: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
+  error: {
+    color: "#a32316",
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+    lineHeight: 22,
+  },
   disabled: { opacity: 0.6 },
   backdrop: {
     flex: 1,
@@ -1046,7 +1075,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     color: Caldera.obsidian,
     fontSize: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   dialogActions: {
     flexDirection: "row",

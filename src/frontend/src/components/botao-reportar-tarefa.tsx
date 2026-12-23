@@ -3,7 +3,7 @@ import { TriangleAlert } from "lucide-react-native";
 import { StyleSheet, Text, useWindowDimensions } from "react-native";
 
 import { MotionPressable } from "@/components/motion-pressable";
-import { Caldera, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, Spacing } from "@/constants/theme";
 import {
   reportarTarefa,
   retirarReportTarefa,
@@ -152,6 +152,6 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: Caldera.ember, borderColor: Caldera.ember },
   selectedLabel: { color: Caldera.chalk },
   disabled: { opacity: 0.6 },
-  label: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
-  error: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  label: { color: Caldera.obsidian, fontSize: 16, fontFamily: BodyFont.medium },
+  error: { color: Caldera.obsidian, fontSize: 14, fontFamily: BodyFont.medium },
 });

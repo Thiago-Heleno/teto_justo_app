@@ -32,7 +32,7 @@ const codigo = ts.transpileModule(
 const modulo = { exports: {} };
 const mocks = {
   "expo-router/unstable-native-tabs": { NativeTabs },
-  "@/constants/theme": { Caldera },
+  "@/constants/theme": { Caldera, BodyFont: {} },
 };
 runInNewContext(codigo, {
   exports: modulo.exports,

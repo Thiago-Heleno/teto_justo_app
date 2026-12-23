@@ -396,5 +396,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     flexShrink: 1,
   },
-  error: { color: "#a32316", lineHeight: 22 },
+  error: { color: "#a32316", lineHeight: 22, fontFamily: BodyFont.regular },
 });

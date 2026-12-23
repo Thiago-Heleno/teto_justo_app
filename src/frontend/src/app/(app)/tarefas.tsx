@@ -36,7 +36,7 @@ import { EditarTarefa } from "@/components/editar-tarefa";
 import { MotionPressable } from "@/components/motion-pressable";
 import { ScrollAtualizavel } from "@/components/scroll-atualizavel";
 import { opcoesEstadoTarefa, rotulosEstado } from "@/constants/tarefa";
-import { Caldera, CompactFont, Spacing } from "@/constants/theme";
+import { BodyFont, Caldera, CompactFont, Spacing } from "@/constants/theme";
 import { sessao } from "@/services/sessao-store";
 import {
   carregarAdministradorDaCasa,
@@ -904,7 +904,11 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   heroActions: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
-  houseName: { color: Caldera.ember, fontSize: 14, fontWeight: "500" },
+  houseName: {
+    color: Caldera.ember,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   title: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -917,7 +921,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 18,
     lineHeight: 28,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     maxWidth: 620,
   },
   statCard: {
@@ -934,7 +938,7 @@ const styles = StyleSheet.create({
   statLabel: {
     color: Caldera.obsidian,
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
     flexShrink: 1,
   },
   statValue: {
@@ -965,7 +969,11 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   filterGroup: { gap: 12 },
-  filterLabel: { color: Caldera.obsidian, fontSize: 12, fontWeight: "500" },
+  filterLabel: {
+    color: Caldera.obsidian,
+    fontSize: 12,
+    fontFamily: BodyFont.medium,
+  },
   filterOptions: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
   filterPill: {
     maxWidth: "100%",
@@ -977,7 +985,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: 10,
   },
-  filterPillText: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  filterPillText: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   listHeading: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -994,7 +1006,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.96,
   },
   sectionTitleSmall: { fontSize: 32, lineHeight: 36, letterSpacing: 0.64 },
-  resultCount: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  resultCount: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   taskGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1029,9 +1045,17 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   statusBadgeFinished: { backgroundColor: Caldera.obsidian },
-  statusText: { color: Caldera.obsidian, fontSize: 12, fontWeight: "500" },
+  statusText: {
+    color: Caldera.obsidian,
+    fontSize: 12,
+    fontFamily: BodyFont.medium,
+  },
   statusTextFinished: { color: Caldera.chalk },
-  weight: { color: Caldera.obsidian, fontSize: 12, fontWeight: "500" },
+  weight: {
+    color: Caldera.obsidian,
+    fontSize: 12,
+    fontFamily: BodyFont.medium,
+  },
   taskTitle: {
     color: Caldera.obsidian,
     fontFamily: CompactFont,
@@ -1044,7 +1068,7 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
   taskMeta: {
     flexDirection: "row",
@@ -1058,12 +1082,20 @@ const styles = StyleSheet.create({
     color: Caldera.obsidian,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "500",
+    fontFamily: BodyFont.medium,
   },
-  metaValue: { color: Caldera.obsidian, fontSize: 14, fontWeight: "500" },
+  metaValue: {
+    color: Caldera.obsidian,
+    fontSize: 14,
+    fontFamily: BodyFont.medium,
+  },
   avatars: { flexDirection: "row", flexWrap: "wrap", maxWidth: "100%" },
   detailsRow: { flexDirection: "row", alignItems: "center", gap: Spacing.one },
-  detailsLink: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  detailsLink: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   emptyCard: {
     backgroundColor: Caldera.limestone,
     borderRadius: 40,
@@ -1076,7 +1108,11 @@ const styles = StyleSheet.create({
     fontSize: 32,
     lineHeight: 36,
   },
-  emptyText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  emptyText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   feedback: {
     alignItems: "center",
     justifyContent: "center",
@@ -1098,7 +1134,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
   },
-  retryButtonText: { color: Caldera.obsidian, fontSize: 16, fontWeight: "500" },
+  retryButtonText: {
+    color: Caldera.obsidian,
+    fontSize: 16,
+    fontFamily: BodyFont.medium,
+  },
   loadMoreButton: {
     alignItems: "center",
     alignSelf: "center",
